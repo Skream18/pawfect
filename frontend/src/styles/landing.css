@@ -181,6 +181,7 @@
     .checks-grid {
       grid-template-columns: repeat(12, minmax(0, 1fr));
       column-gap: var(--gutter);
+      align-items: center;
     }
     .checks-aside {
       grid-column: 1 / span 5;
@@ -191,6 +192,38 @@
     .checks-list {
       grid-column: 7 / -1;
     }
+  }
+
+  /* Pinned on desktop: one --stage-travel of scroll before the first check, then one per check */
+  .checks-pinned {
+    height: calc(100vh + 5 * var(--stage-travel));
+  }
+  .checks-pinned .checks-frame {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    height: 100vh;
+  }
+  /* Heading and photo start centred, then slide left with the first check (same timing as the checks). */
+  .checks-pinned .checks-aside {
+    transition: transform var(--dur-slow) var(--ease-out);
+  }
+  .checks-pinned .checks-aside[data-centred='true'] {
+    transform: translateX(var(--aside-shift, 0));
+  }
+  .checks-list li[data-shown] {
+    transition:
+      opacity var(--dur-slow) var(--ease-out),
+      transform var(--dur-slow) var(--ease-out);
+  }
+  .checks-list li[data-shown='false'] {
+    opacity: 0;
+    transform: translateX(96px);
+  }
+  /* Checks slide in from beyond the column; clip them so the page never scrolls sideways. */
+  .checks-list:has(li[data-shown]) {
+    overflow-x: clip;
   }
 
   /* Stay story */

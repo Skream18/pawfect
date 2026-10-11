@@ -11,7 +11,7 @@ This repository is the group project's working prototype: a designed website and
 | Part | Status |
 | --- | --- |
 | **Design system** | Colours, type (Zodiak and Schibsted Grotesk), spacing, buttons, fields, status chips and photo frames. See it at `/styleguide`. |
-| **Landing page** | Hero, "How we check every sitter", the scroll-driven "How a stay works" section, the sitter section and footer. |
+| **Landing page** | Hero, the scroll-driven "How we check every sitter" and "How a stay works" sections, the sitter section and footer. |
 | **Loading screen** | The "Pawfect" wordmark fills with a kiln-coloured wave on first load, then zooms away to reveal the page. |
 | **Pet-owner screens** | Search sitters, sitter profile, send a booking request, booking timeline, chat, pay for a booking, leave a review, a dashboard of all bookings, and direct messages with sitters. |
 | **Sitter screens** | Profile, verification application (documents), requests dashboard with accept/decline, booking detail with check-in/out and photo updates, direct messages with owners, calendar and earnings. |
@@ -182,13 +182,15 @@ pawfect/
 
 ## Changing things
 
-**Scroll speed of "How a stay works".** In `frontend/src/styles/tokens.css`, `--stage-travel` is how far you scroll for each of the four steps. Smaller is faster. It's currently `16vh`, about a sixth of the screen height per step. Halve it to double the speed, or double it to slow down.
+**Scroll speed of "How a stay works".** In `frontend/src/styles/tokens.css`, `--stage-travel` is how far you scroll for each of the four steps. Smaller is faster. It's currently `16vh`, about a sixth of the screen height per step. Halve it to double the speed, or double it to slow down. The same setting paces "How we check every sitter", where each check slides in after one `--stage-travel` of scrolling.
 
 **Smooth-scroll feel across the whole page.** In `frontend/src/motion/motion.ts`, the Lenis options control this. For example, `new Lenis({ anchors: true, wheelMultiplier: 1.5 })` makes each mouse-wheel notch travel 50% further everywhere.
 
 **Hero background photos.** In `frontend/src/pages/landing/Hero.tsx`, `BACKGROUNDS` lists the photos the hero fades between, and `SLIDE_MS` is how long each one shows (10 seconds). New photos go in `Samples/`, then run `npm run photos` to make the web-sized versions. How strongly they show through is `--hero-bg-opacity` in `tokens.css`.
 
 **Heading colour.** `--heading` in `frontend/src/styles/tokens.css` sets the colour of the main landing headings.
+
+**Paw-print trail.** Orange paw prints follow the mouse on every page. `PAW_TRAIL` at the top of `frontend/src/components/PawTrail.tsx` holds the colour, how many prints show at once, the fade time, and the distance and time between prints. To remove it, delete `<PawTrail />` from `App.tsx`.
 
 **Turn off the loading screen.** Set `INTRO_ENABLED = false` in `frontend/src/intro/introGate.ts`.
 

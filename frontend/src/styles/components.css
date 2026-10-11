@@ -358,3 +358,30 @@
     color: var(--stone);
   }
 }
+
+@layer components {
+  /* Paw trail (components/PawTrail.tsx). Fixed to the screen and never in the way of clicks. */
+  .paw-trail {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .paw-print {
+    position: absolute;
+    width: var(--paw-size);
+    height: var(--paw-size);
+    fill: var(--paw-color);
+    animation: paw-fade var(--paw-fade) ease-out forwards;
+  }
+}
+
+@keyframes paw-fade {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+  }
+}

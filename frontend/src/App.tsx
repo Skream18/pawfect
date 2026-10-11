@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AreaLayout } from './app/AreaLayout'
+import { PawTrail } from './components/PawTrail'
 import { INTRO_ENABLED } from './intro/introGate'
 import { PawfectIntro } from './intro/PawfectIntro'
 import Landing from './pages/Landing'
@@ -29,6 +30,7 @@ export default function App() {
       <BrowserRouter>
         {/* Mounted once, outside the routes, so it shows on first load or a hard refresh only. */}
         {INTRO_ENABLED && <PawfectIntro />}
+        <PawTrail />
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/styleguide" element={<Styleguide />} />

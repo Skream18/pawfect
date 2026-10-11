@@ -38,9 +38,10 @@ export function startSmoothScroll() {
   }
 }
 
-export function scrollToY(top: number) {
-  if (lenis) lenis.scrollTo(top)
-  else window.scrollTo({ top })
+/** Scrolls to a position: smoothly, or at once with `immediate` (for keeping the view still while the layout changes). */
+export function scrollToY(top: number, { immediate = false } = {}) {
+  if (lenis) lenis.scrollTo(top, { immediate, force: true })
+  else window.scrollTo({ top, behavior: immediate ? 'instant' : 'auto' })
 }
 
 // The reveal pattern is defined once, from --dur-slow and --ease-out in tokens.css.
