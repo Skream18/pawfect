@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api, clock, type Actor } from '../api/client'
 import { verificationActionLabel } from '../api/labels'
 import { addDays, hkDate } from '../api/mock/time'
@@ -60,7 +61,11 @@ export function AdminDemoPanel({ application }: { application: VerificationAppli
   return (
     <aside className="demo-panel" aria-label="Demo controls for this application">
       <p className="t-small">
-        <span className="demo-tag">Demo</span> There’s no admin area yet. Act as Sam, a Pawfect admin, to move this application along.
+        <span className="demo-tag">Demo</span> Act as Sam, a Pawfect admin, to move this application along, or{' '}
+        <Link to={`/admin/applications/${application.id}`} className="link-inline">
+          review it in the admin area
+        </Link>
+        .
       </p>
       {buttons.length > 0 ? (
         <div className="demo-panel-actions t-small">

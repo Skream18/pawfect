@@ -1,3 +1,5 @@
+import { Photo } from '../../components/Photo'
+
 const checks = [
   {
     title: 'Photo ID and proof of address',
@@ -21,9 +23,20 @@ export function Checks() {
   return (
     <section id="checks" aria-labelledby="checks-title" className="wrap section checks">
       <div data-reveal className="checks-grid">
-        <h2 id="checks-title" data-reveal-item className="t-h1 checks-title">
-          Before anyone appears in search
-        </h2>
+        <div className="checks-aside">
+          <h2 id="checks-title" data-reveal-item className="t-h1 checks-title">
+            How we check every sitter
+          </h2>
+          <div data-reveal-item data-scale-photo className="checks-photo">
+            <Photo
+              name="hand-and-cat"
+              widths={[640, 1200]}
+              ratio="16/9"
+              sizes="(min-width: 1024px) 40vw, 100vw"
+              alt="A ginger cat leaning into a hand, eyes closed"
+            />
+          </div>
+        </div>
         <ul className="checks-list">
           {checks.map((c) => (
             <li key={c.title} data-reveal-item>

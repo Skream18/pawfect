@@ -3,6 +3,8 @@ import { mockApi, mockClock } from './mock/mockApi'
 import type {
   ApplicationActionInput,
   BookingQuote,
+  ConversationView,
+  DirectMessage,
   Message,
   Person,
   Review,
@@ -50,6 +52,15 @@ export interface PawfectApi {
   getSitter(actor: Actor, id: string): Promise<SitterProfileView>
   listMessages(actor: Actor, bookingId: string): Promise<Message[]>
   sendMessage(actor: Actor, bookingId: string, text: string): Promise<Message>
+  /** Direct messages between owners and sitters, newest conversation first. */
+  listConversations(actor: Actor): Promise<ConversationView[]>
+  /** Opens the conversation with another person, starting it if there isn't one yet. */
+  startConversation(actor: Actor, otherUserId: string): Promise<ConversationView>
+  getConversation(actor: Actor, conversationId: string): Promise<ConversationView>
+  listDirectMessages(actor: Actor, conversationId: string): Promise<DirectMessage[]>
+  sendDirectMessage(actor: Actor, conversationId: string, text: string): Promise<DirectMessage>
+  /** Marks everything the other person has sent so far as read. */
+  markConversationRead(actor: Actor, conversationId: string): Promise<void>
   /** Owners see charges and refunds; sitters see their payouts. */
   listTransactions(actor: Actor): Promise<TransactionView[]>
   listPeople(): Promise<Person[]>
@@ -57,6 +68,10 @@ export interface PawfectApi {
   getMySitterProfile(actor: Actor): Promise<SitterProfileDraft | null>
   saveSitterProfile(actor: Actor, profile: SitterProfileDraft): Promise<SitterProfileDraft>
   getMyApplication(actor: Actor): Promise<VerificationApplicationView | null>
+  /** Admins only: every application, for the verification queue (Verify Sitter Application, §3.2.3). */
+  listApplications(actor: Actor): Promise<VerificationApplicationView[]>
+  /** The applicant's profile, for the sitter themself or a reviewing admin. */
+  getApplicantProfile(actor: Actor, sitterId: string): Promise<SitterProfileDraft | null>
   getApplication(actor: Actor, id: string): Promise<VerificationApplicationView>
   submitApplication(actor: Actor, documents: string[]): Promise<VerificationApplicationView>
   applicationAction(

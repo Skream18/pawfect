@@ -5,6 +5,7 @@
  *   [ ] PetType, SitterProfileView (profile endpoint; averageRating computed server-side, hidden under 3 reviews)
  *   [ ] Review (Submit Review, §3.5.1)
  *   [ ] Message, MessageKind (booking-scoped chat, §3.4)
+ *   [ ] ConversationView, DirectMessage (owner and sitter direct messages, outside any one booking)
  *   [ ] District (service area; distance sorting for search, §2.4.3)
  *   [ ] Person (display names for user ids)
  *   [ ] BookingQuote (price preview before sending a request)
@@ -93,6 +94,31 @@ export interface Message {
   text?: string
   /** A graded photo in /photos, for PHOTO and VIDEO updates. */
   media?: { name: string; widths: number[]; alt: string; durationSeconds?: number }
+  sentAt: string
+}
+
+/**
+ * A direct-message thread between one owner and one sitter, from the point of view of the person asking.
+ * Owners start them from a sitter's profile; sitters can reply, or write to owners they've had a booking with.
+ */
+export interface ConversationView {
+  id: string
+  ownerId: string
+  sitterId: string
+  /** Whoever isn't the person asking. */
+  otherUserId: string
+  lastMessage?: DirectMessage
+  /** Messages from the other person sent after the asker last read the thread. */
+  unreadCount: number
+  /** When the last message was sent, or when the conversation was started. */
+  updatedAt: string
+}
+
+export interface DirectMessage {
+  id: string
+  conversationId: string
+  fromUserId: string
+  text: string
   sentAt: string
 }
 

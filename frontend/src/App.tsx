@@ -5,6 +5,9 @@ import { PawfectIntro } from './intro/PawfectIntro'
 import Landing from './pages/Landing'
 import NotBuilt from './pages/NotBuilt'
 import Styleguide from './pages/Styleguide'
+import MessagesPage from './messages/MessagesPage'
+import ApplicationReview from './pages/admin/ApplicationReview'
+import VerificationQueue from './pages/admin/VerificationQueue'
 import OwnerBookingPage from './pages/owner/OwnerBookingPage'
 import OwnerDashboard from './pages/owner/OwnerDashboard'
 import PayPage from './pages/owner/PayPage'
@@ -36,14 +39,22 @@ export default function App() {
             <Route path="sitters/:id/request" element={<RequestBookingPage />} />
             <Route path="bookings/:id" element={<OwnerBookingPage />} />
             <Route path="bookings/:id/pay" element={<PayPage />} />
+            <Route path="messages" element={<MessagesPage />} />
+            <Route path="messages/:conversationId" element={<MessagesPage />} />
           </Route>
           <Route path="/sitter" element={<AreaLayout role="SITTER" />}>
             <Route index element={<ApprovedOnly><SitterDashboard /></ApprovedOnly>} />
             <Route path="calendar" element={<ApprovedOnly><CalendarPage /></ApprovedOnly>} />
             <Route path="earnings" element={<ApprovedOnly><EarningsPage /></ApprovedOnly>} />
+            <Route path="messages" element={<ApprovedOnly><MessagesPage /></ApprovedOnly>} />
+            <Route path="messages/:conversationId" element={<ApprovedOnly><MessagesPage /></ApprovedOnly>} />
             <Route path="bookings/:id" element={<SitterBookingPage />} />
             <Route path="application" element={<ApplicationPage />} />
             <Route path="profile" element={<ProfilePage />} />
+          </Route>
+          <Route path="/admin" element={<AreaLayout role="ADMIN" />}>
+            <Route index element={<VerificationQueue />} />
+            <Route path="applications/:id" element={<ApplicationReview />} />
           </Route>
           <Route path="*" element={<NotBuilt />} />
         </Routes>

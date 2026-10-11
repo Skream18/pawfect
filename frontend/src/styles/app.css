@@ -642,3 +642,172 @@
     white-space: nowrap;
   }
 }
+
+@layer components {
+  /* Direct messages */
+  .inbox {
+    display: grid;
+    gap: var(--s-5);
+  }
+  .inbox-list {
+    overflow: hidden;
+  }
+  .inbox[data-open='thread'] .inbox-list,
+  .inbox[data-open='list'] .inbox-thread {
+    display: none;
+  }
+  @media (min-width: 1024px) {
+    .inbox {
+      grid-template-columns: minmax(280px, 4fr) minmax(0, 8fr);
+      gap: var(--s-6);
+      align-items: start;
+    }
+    .inbox[data-open] .inbox-list,
+    .inbox[data-open] .inbox-thread {
+      display: block;
+    }
+    .inbox-list {
+      position: sticky;
+      top: var(--s-5);
+      max-height: calc(100vh - 2 * var(--s-5));
+      overflow-y: auto;
+    }
+    .inbox-back {
+      display: none;
+    }
+  }
+  .inbox-row {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: var(--s-3);
+    align-items: center;
+    padding: var(--s-4);
+    color: inherit;
+    text-decoration: none;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .inbox-row:hover {
+    background: color-mix(in srgb, var(--bone) 70%, var(--paper));
+  }
+  .inbox-row[aria-current='page'] {
+    background: var(--bone);
+    box-shadow: inset 2px 0 0 var(--kiln);
+  }
+  .inbox-row .avatar {
+    width: 40px;
+    font-size: 18px;
+  }
+  .inbox-row-body {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .inbox-row-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+  .inbox-name,
+  .inbox-snippet {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .inbox-name {
+    font-weight: 500;
+  }
+  .inbox-snippet {
+    color: var(--stone);
+  }
+  .inbox-row[data-unread='true'] .inbox-name {
+    font-weight: 700;
+  }
+  .inbox-row[data-unread='true'] .inbox-snippet {
+    color: var(--ink);
+  }
+  .count-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--kiln);
+    color: var(--bone);
+    font-size: var(--text-micro);
+    font-weight: 600;
+    font-variant-numeric: lining-nums;
+    line-height: 1;
+  }
+  .nav-count {
+    margin-left: var(--s-2);
+    vertical-align: 1px;
+  }
+  .inbox-none {
+    display: grid;
+    justify-items: start;
+    gap: var(--s-2);
+    padding: var(--s-5);
+  }
+  .inbox-pick {
+    padding: var(--s-8) var(--s-5);
+    border: 1px dashed var(--rule);
+    border-radius: var(--radius-card);
+    text-align: center;
+  }
+  .dm-head {
+    display: grid;
+    gap: var(--s-3);
+  }
+  .dm-head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3) var(--s-5);
+  }
+  .dm .thread-body {
+    min-height: 320px;
+    max-height: min(600px, 62vh);
+  }
+  /* Few messages sit at the bottom, by the composer, like any messaging app. */
+  .dm .thread-body > :first-child {
+    margin-top: auto;
+  }
+  .dm .bubble {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .dm-day {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    margin-block: var(--s-2);
+  }
+  .dm-day::before,
+  .dm-day::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--rule);
+  }
+  .dm-start {
+    max-width: 36ch;
+    margin-inline: auto;
+    text-align: center;
+  }
+  .dm-pending .bubble {
+    opacity: 0.6;
+  }
+  .demo-reply {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-4);
+  }
+  .demo-reply .field-input {
+    flex: 1 1 240px;
+    min-height: 40px;
+  }
+}

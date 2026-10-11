@@ -57,8 +57,8 @@ const statuses: { domain: string; items: [StatusTone, string][] }[] = [
 
 const typeScale = [
   { cls: 't-display-xl', spec: 'Display XL, 52 to 128px', face: 'Zodiak 700, 0.92', sample: 'They’ll send you photos while you’re away.' },
-  { cls: 't-display', spec: 'Display, 48 to 96px', face: 'Zodiak 600, 0.98', sample: 'A stay, start to finish' },
-  { cls: 't-h1', spec: 'H1, 36 to 60px', face: 'Zodiak 500, 1.05', sample: 'Before anyone appears in search' },
+  { cls: 't-display', spec: 'Display, 48 to 96px', face: 'Zodiak 600, 0.98', sample: 'How a stay works' },
+  { cls: 't-h1', spec: 'H1, 36 to 60px', face: 'Zodiak 500, 1.05', sample: 'How we check every sitter' },
   { cls: 't-h2', spec: 'H2, 36 to 48px', face: 'Zodiak 500, 1.1', sample: 'Sitting for Pawfect' },
   { cls: 't-h3', spec: 'H3, 24px', face: 'Schibsted 600, 1.25', sample: 'Wing Chan, Tai Hang' },
   {

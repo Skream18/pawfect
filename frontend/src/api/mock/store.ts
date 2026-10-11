@@ -41,6 +41,14 @@ export function subscribe(listener: () => void) {
   }
 }
 
+// Another tab changed the demo data (say Mei in one window and Wing in another): pick it up, so messages
+// sent there appear here without a refresh.
+window.addEventListener('storage', (e) => {
+  if (e.key !== KEY) return
+  db = load()
+  listeners.forEach((listener) => listener())
+})
+
 export function reset() {
   db = seed(Date.now())
   save()

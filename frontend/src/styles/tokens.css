@@ -56,7 +56,8 @@
 
   --section-gap: var(--s-11);
   --header-h: 80px;
-  --stage-travel: 25vh;
+  /* How far you scroll per step of "A stay, start to finish". Smaller = faster. */
+  --stage-travel: 16vh;
   --page-max: 1440px;
   --gutter: 24px;
   --margin: clamp(16px, 5vw, 80px);

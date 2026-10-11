@@ -85,6 +85,7 @@
     inset: 0;
   }
   .hero-photo img {
+    object-position: 50% 40%;
     transform-origin: 50% 40%;
   }
   .photo-bleed {
@@ -127,13 +128,20 @@
   .checks-list li:last-child {
     border-bottom: 1px solid var(--rule);
   }
+  .checks-aside {
+    display: grid;
+    gap: var(--s-7);
+    align-content: start;
+  }
   @media (min-width: 1024px) {
     .checks-grid {
       grid-template-columns: repeat(12, minmax(0, 1fr));
       column-gap: var(--gutter);
     }
-    .checks-title {
+    .checks-aside {
       grid-column: 1 / span 5;
+    }
+    .checks-title {
       max-width: 13ch;
     }
     .checks-list {
@@ -165,7 +173,7 @@
     .stay-copy {
       grid-column: 1 / span 6;
     }
-    .thread {
+    .stay-grid > .thread {
       grid-column: 8 / -1;
     }
   }

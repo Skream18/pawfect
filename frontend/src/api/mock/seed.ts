@@ -1,4 +1,4 @@
-import type { Message, Person, PetType, Review } from '../provisional'
+import type { DirectMessage, Message, Person, PetType, Review } from '../provisional'
 import type { BackgroundCheckView, FailureReason, PaymentMethod, TransactionView } from '../types'
 import {
   type BookingRecord,
@@ -26,6 +26,15 @@ export interface SitterRecord {
   unavailableDates: string[]
 }
 
+export interface ConversationRecord {
+  id: string
+  ownerId: string
+  sitterId: string
+  createdAt: string
+  /** When each participant last read the thread, by user id. */
+  readAt: Record<string, string>
+}
+
 export interface Db {
   version: number
   clockOffsetMs: number
@@ -37,9 +46,11 @@ export interface Db {
   reviews: Review[]
   messages: Message[]
   applications: ApplicationRecord[]
+  conversations: ConversationRecord[]
+  directMessages: DirectMessage[]
 }
 
-export const DB_VERSION = 3
+export const DB_VERSION = 4
 
 
 const PEOPLE: Person[] = [
@@ -454,6 +465,53 @@ export function seed(now: number): Db {
     },
   ]
 
+  // Direct messages: owners asking sitters questions before (or between) bookings.
+  const conversations: ConversationRecord[] = []
+  const directMessages: DirectMessage[] = []
+  function conversation(ownerId: string, sitterId: string, lines: [from: string, at: number, text: string][], readBy: Record<string, number>) {
+    const c: ConversationRecord = { id: id('dm'), ownerId, sitterId, createdAt: iso(lines[0][1]), readAt: {} }
+    for (const [user, at] of Object.entries(readBy)) c.readAt[user] = iso(at)
+    for (const [from, at, text] of lines) directMessages.push({ id: id('dmm'), conversationId: c.id, fromUserId: from, text, sentAt: iso(at) })
+    conversations.push(c)
+  }
+  conversation(
+    'mei',
+    'daniel',
+    [
+      ['mei', now - 2 * DAY, 'Hi Daniel, Mochi had a dental operation last week and needs pain medicine twice a day. Is that something you’re comfortable with?'],
+      ['daniel', now - 2 * DAY + 35 * 60_000, 'Hi Mei, yes, no problem at all. I gave post-op medicine every day when I was a vet nurse. Is it a liquid or a tablet?'],
+      ['mei', now - DAY, 'A liquid, with a syringe. She isn’t a fan.'],
+      ['daniel', now - 3 * HOUR, 'Most cats aren’t! A towel wrap and a treat straight after usually does it. Happy to meet you both before you book if that helps.'],
+    ],
+    { mei: now - DAY, daniel: now - 3 * HOUR },
+  )
+  conversation(
+    'mei',
+    'grace',
+    [
+      ['mei', now - 6 * DAY, 'Hi Grace, is your garden fence high enough for a dog who jumps? Bao has cleared a metre before.'],
+      ['grace', now - 6 * DAY + 2 * HOUR, 'It’s 1.5 metres all the way round, and I’m always out there with them. He’ll be fine.'],
+      ['mei', now - 6 * DAY + 3 * HOUR, 'Perfect, thank you!'],
+    ],
+    { mei: now - 6 * DAY + 3 * HOUR, grace: now - 6 * DAY + 3 * HOUR },
+  )
+  conversation(
+    'kit',
+    'wing',
+    [['kit', now - 5 * HOUR, 'Hi Wing, Luna hides under the bed whenever someone new comes over. Have you looked after cats like that before?']],
+    { kit: now - 5 * HOUR },
+  )
+  conversation(
+    'ada',
+    'wing',
+    [
+      ['ada', now - 9 * DAY, 'Hi Wing, are you around over Chinese New Year? Pepper would love to stay with you again.'],
+      ['wing', now - 9 * DAY + HOUR, 'Hi Ada! I’ve blocked a couple of days, but most of it is free. Send me a request with your dates and I’ll check.'],
+      ['ada', now - 9 * DAY + 90 * 60_000, 'Will do, thanks.'],
+    ],
+    { ada: now - 9 * DAY + 90 * 60_000, wing: now - 9 * DAY + 90 * 60_000 },
+  )
+
   return {
     version: DB_VERSION,
     clockOffsetMs: 0,
@@ -465,5 +523,7 @@ export function seed(now: number): Db {
     reviews,
     messages,
     applications,
+    conversations,
+    directMessages,
   }
 }

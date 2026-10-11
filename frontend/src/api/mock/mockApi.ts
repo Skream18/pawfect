@@ -1,6 +1,6 @@
 import type { PawfectApi } from '../client'
 import { ApiError, type Actor } from '../errors'
-import { DISTRICTS, type SitterProfileDraft, type SitterProfileView } from '../provisional'
+import { type ConversationView, DISTRICTS, type SitterProfileDraft, type SitterProfileView } from '../provisional'
 import type { BookingView, TransactionView, VerificationApplicationView } from '../types'
 import {
   type BookingRecord,
@@ -13,7 +13,7 @@ import {
   quote,
   replyDeadlineFor,
 } from './rules'
-import type { SitterRecord } from './seed'
+import type { ConversationRecord, SitterRecord } from './seed'
 import {
   addPayout,
   advanceClock,
@@ -71,6 +71,32 @@ function view(b: BookingRecord, actor: Actor): BookingView {
     paymentSummary: paymentSummary(b),
     allowedActions: allowedActions(b, actor, now(), calendarOf(b.sitterId)),
     transactions: [...b.transactions],
+  }
+}
+
+function findConversation(actor: Actor, id: string) {
+  const c = getDb().conversations.find((x) => x.id === id)
+  if (!c || (c.ownerId !== actor.userId && c.sitterId !== actor.userId)) throw new ApiError(404, 'No such conversation.')
+  return c
+}
+
+const messagesIn = (conversationId: string) =>
+  getDb()
+    .directMessages.filter((m) => m.conversationId === conversationId)
+    .sort((a, b) => a.sentAt.localeCompare(b.sentAt))
+
+function conversationView(c: ConversationRecord, actor: Actor): ConversationView {
+  const messages = messagesIn(c.id)
+  const lastMessage = messages[messages.length - 1]
+  const readAt = c.readAt[actor.userId] ?? ''
+  return {
+    id: c.id,
+    ownerId: c.ownerId,
+    sitterId: c.sitterId,
+    otherUserId: c.ownerId === actor.userId ? c.sitterId : c.ownerId,
+    lastMessage,
+    unreadCount: messages.filter((m) => m.fromUserId !== actor.userId && m.sentAt > readAt).length,
+    updatedAt: lastMessage?.sentAt ?? c.createdAt,
   }
 }
 
@@ -387,6 +413,79 @@ export const mockApi: PawfectApi = {
     return message
   },
 
+  async listConversations(actor) {
+    await latency()
+    if (actor.role === 'ADMIN') return []
+    return getDb()
+      .conversations.filter((c) => (actor.role === 'OWNER' ? c.ownerId : c.sitterId) === actor.userId)
+      .map((c) => conversationView(c, actor))
+      // A conversation someone opened but never wrote in stays out of both inboxes.
+      .filter((c) => c.lastMessage)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  },
+
+  async startConversation(actor, otherUserId) {
+    await latency()
+    const db = getDb()
+    let ownerId: string
+    let sitterId: string
+    if (actor.role === 'OWNER') {
+      if (!db.sitters.some((s) => s.id === otherUserId && s.approved)) throw new ApiError(404, 'This sitter isn’t available.')
+      ownerId = actor.userId
+      sitterId = otherUserId
+    } else if (actor.role === 'SITTER') {
+      ownerId = otherUserId
+      sitterId = actor.userId
+      const known =
+        db.bookings.some((b) => b.ownerId === ownerId && b.sitterId === sitterId) ||
+        db.conversations.some((c) => c.ownerId === ownerId && c.sitterId === sitterId)
+      if (!known) throw new ApiError(403, 'You can message an owner once they’ve written to you or sent a booking request.')
+    } else {
+      throw new ApiError(403, 'Only owners and sitters have messages.')
+    }
+    let c = db.conversations.find((x) => x.ownerId === ownerId && x.sitterId === sitterId)
+    if (!c) {
+      c = { id: `dm-${now().toString(36)}`, ownerId, sitterId, createdAt: iso(now()), readAt: {} }
+      db.conversations.push(c)
+      save()
+    }
+    return conversationView(c, actor)
+  },
+
+  async getConversation(actor, conversationId) {
+    await latency()
+    return conversationView(findConversation(actor, conversationId), actor)
+  },
+
+  async listDirectMessages(actor, conversationId) {
+    await latency()
+    findConversation(actor, conversationId)
+    return messagesIn(conversationId)
+  },
+
+  async sendDirectMessage(actor, conversationId, text) {
+    await latency()
+    const c = findConversation(actor, conversationId)
+    const body = text.trim()
+    if (!body) throw new ApiError(400, 'Write a message first.')
+    if (body.length > 2000) throw new ApiError(400, 'Keep messages under 2,000 characters.')
+    const sentAt = iso(now())
+    const message = { id: `dmm-${now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, conversationId, fromUserId: actor.userId, text: body, sentAt }
+    getDb().directMessages.push(message)
+    c.readAt[actor.userId] = sentAt
+    save()
+    return message
+  },
+
+  async markConversationRead(actor, conversationId) {
+    const c = findConversation(actor, conversationId)
+    const latest = messagesIn(conversationId).filter((m) => m.fromUserId !== actor.userId).pop()
+    // Only saves when something changes; saving notifies every open screen, which would call this again.
+    if (!latest || (c.readAt[actor.userId] ?? '') >= latest.sentAt) return
+    c.readAt[actor.userId] = latest.sentAt
+    save()
+  },
+
   async listTransactions(actor) {
     await ready()
     const mine = (t: TransactionView) => (actor.role === 'SITTER' ? t.kind === 'SITTER_PAYOUT' : t.kind !== 'SITTER_PAYOUT')
@@ -435,6 +534,22 @@ export const mockApi: PawfectApi = {
   async getApplication(actor, id) {
     await latency()
     return applicationView(findApplication(actor, id), actor)
+  },
+
+  async listApplications(actor) {
+    await latency()
+    if (actor.role !== 'ADMIN') throw new ApiError(403, 'Only admins can see the verification queue.')
+    return getDb()
+      .applications.slice()
+      .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt))
+      .map((a) => applicationView(a, actor))
+  },
+
+  async getApplicantProfile(actor, sitterId) {
+    await latency()
+    if (actor.role !== 'ADMIN' && actor.userId !== sitterId) throw new ApiError(403, 'You can’t see this profile.')
+    const s = getDb().sitters.find((x) => x.id === sitterId)
+    return s && s.bio ? draftOf(s) : null
   },
 
   async submitApplication(actor, documents) {
@@ -547,5 +662,14 @@ export const demo = {
   stayEndOf: (bookingId: string) => {
     const b = getDb().bookings.find((x) => x.id === bookingId)
     return b ? Date.parse(`${addDays(b.endDate, 1)}T00:00:00+08:00`) + DAY + 60_000 : now()
+  },
+  /** Stands in for the background-check provider calling back (recordProviderResult in Java). */
+  providerResult(applicationId: string, passed: boolean) {
+    const a = getDb().applications.find((x) => x.id === applicationId)
+    const check = a?.backgroundChecks[a.backgroundChecks.length - 1]
+    if (!check || check.status !== 'PENDING' || check.method !== 'PROVIDER') return
+    check.status = passed ? 'PASSED' : 'FAILED'
+    check.completedAt = iso(now())
+    save()
   },
 }

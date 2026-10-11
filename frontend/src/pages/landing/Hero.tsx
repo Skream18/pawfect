@@ -25,10 +25,10 @@ export function Hero() {
       </div>
       <div data-scale-photo className="hero-photo">
         <Photo
-          name="hand-and-cat"
-          widths={[640, 1200]}
+          name="cat-dog-nose"
+          widths={[640, 740]}
           sizes="100vw"
-          alt="A ginger cat leaning into a hand, eyes closed"
+          alt="A tabby cat and a dog meeting nose to nose outdoors"
           className="photo-bleed"
           priority
         />

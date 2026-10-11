@@ -11,14 +11,18 @@ interface NavItem {
   to: string
   label: string
   end?: boolean
+  /** Unread messages, shown as a count. */
+  count?: number
 }
 
 const OWNER_NAV: NavItem[] = [
   { to: '/owner/search', label: 'Find a sitter' },
   { to: '/owner', label: 'My bookings', end: true },
+  { to: '/owner/messages', label: 'Messages' },
 ]
 const SITTER_NAV: NavItem[] = [
   { to: '/sitter', label: 'Requests', end: true },
+  { to: '/sitter/messages', label: 'Messages' },
   { to: '/sitter/calendar', label: 'Calendar' },
   { to: '/sitter/earnings', label: 'Earnings' },
   { to: '/sitter/profile', label: 'Profile' },
@@ -27,14 +31,20 @@ const APPLICANT_NAV: NavItem[] = [
   { to: '/sitter/application', label: 'Application' },
   { to: '/sitter/profile', label: 'Profile' },
 ]
+const ADMIN_NAV: NavItem[] = [{ to: '/admin', label: 'Verification queue', end: true }]
 
 function useNav(persona: Persona): NavItem[] {
   const { data: application } = useApi(
     () => (persona.role === 'SITTER' ? api.getMyApplication(persona) : Promise.resolve(null)),
     [persona.userId],
   )
-  if (persona.role === 'OWNER') return OWNER_NAV
-  return application?.approved ? SITTER_NAV : APPLICANT_NAV
+  const { data: conversations } = useApi(() => api.listConversations(persona), [persona.userId])
+  const unread = conversations?.reduce((sum, c) => sum + c.unreadCount, 0) ?? 0
+  const withCount = (items: NavItem[]) => items.map((item) => (item.label === 'Messages' ? { ...item, count: unread } : item))
+
+  if (persona.role === 'OWNER') return withCount(OWNER_NAV)
+  if (persona.role === 'ADMIN') return ADMIN_NAV
+  return application?.approved ? withCount(SITTER_NAV) : APPLICANT_NAV
 }
 
 /** The signed-in shell for one role. Entering /owner or /sitter picks a persona for that role (viewAsRole). */
@@ -65,6 +75,12 @@ export function AreaLayout({ role }: { role: Persona['role'] }) {
           {nav.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end} className="link link-nav">
               {item.label}
+              {!!item.count && (
+                <span className="count-badge nav-count">
+                  {item.count}
+                  <span className="sr-only"> unread</span>
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>

@@ -1,4 +1,4 @@
-type Ratio = '4/5' | '1/1' | '3/2' | 'auto'
+type Ratio = '4/5' | '1/1' | '3/2' | '16/9' | 'auto'
 
 type Props = {
   name?: string

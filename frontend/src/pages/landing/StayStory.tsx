@@ -175,7 +175,7 @@ export function StayStory() {
         <div data-reveal className="wrap stay-grid">
           <div className="stay-copy">
             <h2 id="stay-title" data-reveal-item className="t-h1">
-              A stay, start to finish
+              How a stay works
             </h2>
             <ol data-reveal-item className="steps">
               {steps.map((s, i) => (

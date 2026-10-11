@@ -17,6 +17,7 @@ const columns = [
   {
     title: 'Pawfect',
     links: [
+      { to: '/admin', label: 'Staff: verify sitters' },
       { to: '/privacy', label: 'Privacy' },
       { to: '/terms', label: 'Terms' },
     ],
@@ -27,7 +28,7 @@ export function SiteFooter() {
   return (
     <footer className="moss-band site-footer">
       <div data-reveal className="wrap">
-        <p data-reveal-item className="t-display footer-line">Pets looked after by people we’ve checked.</p>
+        <p data-reveal-item className="t-display footer-line">Peace of mind while you’re away.</p>
         <div data-reveal-item className="footer-cols">
           {columns.map((col) => (
             <nav key={col.title} aria-label={col.title}>

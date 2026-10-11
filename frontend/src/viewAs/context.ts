@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import { DEFAULT_OWNER, DEFAULT_SITTER, type Persona } from './personas'
+import { DEFAULT_ADMIN, DEFAULT_OWNER, DEFAULT_SITTER, type Persona } from './personas'
 
 // TEMPORARY stand-in for sign-in; see ViewAsProvider.
 export interface ViewAs {
@@ -18,5 +18,5 @@ export function useViewAs() {
 /** The persona for an area: keeps the current one if it has the right role, otherwise picks the default. */
 export function personaFor(role: Persona['role'], current: Persona | null) {
   if (current?.role === role) return current
-  return role === 'OWNER' ? DEFAULT_OWNER : DEFAULT_SITTER
+  return { OWNER: DEFAULT_OWNER, SITTER: DEFAULT_SITTER, ADMIN: DEFAULT_ADMIN }[role]
 }
