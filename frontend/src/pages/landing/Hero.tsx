@@ -6,11 +6,11 @@ export function Hero() {
     <section aria-labelledby="hero-title" className="hero">
       <div data-reveal="load" className="wrap hero-copy">
         <h1 id="hero-title" data-reveal-item className="t-display-xl hero-title">
-          They’ll send you photos while you’re away.
+          Your trusted in-home pet care companions
         </h1>
         <div className="hero-side">
           <p data-reveal-item className="t-lead">
-            Every Pawfect sitter is ID- and background-checked before they appear in search. During the stay, updates
+            Every Pawfect sitter is ID and background-checked before they appear in search. During the stay, updates
             arrive in the app.
           </p>
           <div data-reveal-item className="hero-actions">

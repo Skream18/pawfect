@@ -11,7 +11,13 @@ import PayPage from './pages/owner/PayPage'
 import RequestBookingPage from './pages/owner/RequestBookingPage'
 import SearchPage from './pages/owner/SearchPage'
 import SitterProfilePage from './pages/owner/SitterProfilePage'
-import SitterComingNext from './pages/sitter/SitterComingNext'
+import ApplicationPage from './pages/sitter/ApplicationPage'
+import CalendarPage from './pages/sitter/CalendarPage'
+import EarningsPage from './pages/sitter/EarningsPage'
+import ProfilePage from './pages/sitter/ProfilePage'
+import SitterBookingPage from './pages/sitter/SitterBookingPage'
+import SitterDashboard from './pages/sitter/SitterDashboard'
+import { ApprovedOnly } from './pages/sitter/SitterHome'
 import { ViewAsProvider } from './viewAs/ViewAsProvider'
 
 export default function App() {
@@ -32,8 +38,12 @@ export default function App() {
             <Route path="bookings/:id/pay" element={<PayPage />} />
           </Route>
           <Route path="/sitter" element={<AreaLayout role="SITTER" />}>
-            <Route path="*" element={<SitterComingNext />} />
-            <Route index element={<SitterComingNext />} />
+            <Route index element={<ApprovedOnly><SitterDashboard /></ApprovedOnly>} />
+            <Route path="calendar" element={<ApprovedOnly><CalendarPage /></ApprovedOnly>} />
+            <Route path="earnings" element={<ApprovedOnly><EarningsPage /></ApprovedOnly>} />
+            <Route path="bookings/:id" element={<SitterBookingPage />} />
+            <Route path="application" element={<ApplicationPage />} />
+            <Route path="profile" element={<ProfilePage />} />
           </Route>
           <Route path="*" element={<NotBuilt />} />
         </Routes>

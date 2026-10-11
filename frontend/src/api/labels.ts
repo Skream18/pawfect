@@ -1,6 +1,7 @@
 import type { StatusTone } from '../components/StatusChip'
 import type { PetType } from './provisional'
 import type {
+  BackgroundCheckStatus,
   BookingAction,
   BookingStatus,
   CancellationReason,
@@ -8,6 +9,7 @@ import type {
   FailureReason,
   PaymentMethod,
   PaymentSummary,
+  VerificationAction,
   VerificationStatus,
 } from './types'
 
@@ -67,6 +69,22 @@ export const bookingActionLabel: Record<BookingAction, string> = {
   SEND_MESSAGE: 'Send message',
   SEND_PHOTO_UPDATE: 'Send photo update',
   LEAVE_REVIEW: 'Leave a review',
+}
+
+export const verificationActionLabel: Record<VerificationAction, string> = {
+  START_REVIEW: 'Start review',
+  START_BACKGROUND_CHECK: 'Start background check',
+  RECORD_BACKGROUND_CHECK_RESULT: 'Record background check result',
+  REQUEST_REVISION: 'Request a revision',
+  APPROVE: 'Approve',
+  REJECT: 'Reject',
+  RESUBMIT: 'Resubmit documents',
+}
+
+export const backgroundCheckLabel: Record<BackgroundCheckStatus, { label: string; tone: StatusTone }> = {
+  PENDING: { label: 'Background check in progress', tone: 'pending' },
+  PASSED: { label: 'Background check passed', tone: 'ok' },
+  FAILED: { label: 'Background check didn’t pass', tone: 'stop' },
 }
 
 export const petTypeLabel: Record<PetType, string> = {

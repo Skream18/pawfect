@@ -1,7 +1,7 @@
 import type { PawfectApi } from '../client'
 import { ApiError, type Actor } from '../errors'
-import { DISTRICTS, type SitterProfileView } from '../provisional'
-import type { BookingView, TransactionView } from '../types'
+import { DISTRICTS, type SitterProfileDraft, type SitterProfileView } from '../provisional'
+import type { BookingView, TransactionView, VerificationApplicationView } from '../types'
 import {
   type BookingRecord,
   allowedActions,
@@ -29,6 +29,7 @@ import {
   systemMessage,
 } from './store'
 import { DAY, addDays, hkDate, iso } from './time'
+import { type ApplicationRecord, allowedApplicationActions, applyApplication } from './verificationRules'
 
 export const mockClock = { now }
 
@@ -133,6 +134,58 @@ function sitterView(s: SitterRecord, distance?: number): SitterProfileView {
     reviews,
     distanceKm: distance,
   }
+}
+
+function draftOf(s: SitterRecord): SitterProfileDraft {
+  return {
+    districtId: s.districtId,
+    bio: s.bio,
+    skills: s.skills,
+    petTypes: s.petTypes,
+    nightlyRate: hkd(s.nightlyRateMinor),
+    radiusKm: s.radiusKm,
+  }
+}
+
+function toRecord(p: SitterProfileDraft) {
+  return {
+    districtId: p.districtId,
+    bio: p.bio.trim(),
+    skills: p.skills.map((x) => x.trim()).filter(Boolean),
+    petTypes: p.petTypes,
+    nightlyRateMinor: p.nightlyRate.amountMinor,
+    radiusKm: p.radiusKm,
+  }
+}
+
+function profileProblems(p: SitterProfileDraft) {
+  const problems: string[] = []
+  if (!DISTRICTS.some((d) => d.id === p.districtId)) problems.push('Choose the district you live in.')
+  if (p.bio.trim().length < 40) problems.push('Write a few sentences about yourself, at least 40 characters.')
+  if (p.petTypes.length === 0) problems.push('Choose at least one kind of pet.')
+  if (p.nightlyRate.amountMinor < 5_000 || p.nightlyRate.amountMinor > 200_000) {
+    problems.push('Set a nightly rate between HK$ 50 and HK$ 2,000.')
+  }
+  if (p.radiusKm < 1 || p.radiusKm > 20) problems.push('Set a travel distance between 1 and 20 km.')
+  return problems
+}
+
+function applicationView(a: ApplicationRecord, actor: Actor): VerificationApplicationView {
+  return {
+    ...a,
+    documents: [...a.documents],
+    backgroundChecks: a.backgroundChecks.map((c) => ({ ...c })),
+    approved: a.status === 'APPROVED',
+    allowedActions: allowedApplicationActions(a, actor),
+  }
+}
+
+function findApplication(actor: Actor, id: string) {
+  const a = getDb().applications.find((x) => x.id === id)
+  if (!a || actor.role === 'OWNER' || (actor.role === 'SITTER' && a.sitterId !== actor.userId)) {
+    throw new ApiError(404, `No application ${id}`)
+  }
+  return a
 }
 
 function findSitter(id: string) {
@@ -336,14 +389,140 @@ export const mockApi: PawfectApi = {
 
   async listTransactions(actor) {
     await ready()
+    const mine = (t: TransactionView) => (actor.role === 'SITTER' ? t.kind === 'SITTER_PAYOUT' : t.kind !== 'SITTER_PAYOUT')
     return getDb()
       .bookings.filter((b) => visible(b, actor))
-      .flatMap((b) => b.transactions)
+      .flatMap((b) => b.transactions.filter(mine))
       .sort((a: TransactionView, b: TransactionView) => b.createdAt.localeCompare(a.createdAt))
   },
 
   async listPeople() {
     return getDb().people
+  },
+
+  async getMySitterProfile(actor) {
+    await latency()
+    const s = getDb().sitters.find((x) => x.id === actor.userId)
+    return s && actor.role === 'SITTER' && s.bio ? draftOf(s) : null
+  },
+
+  async saveSitterProfile(actor, profile) {
+    await latency()
+    if (actor.role !== 'SITTER') throw new ApiError(403, 'Only sitters have a sitter profile.')
+    const problems = profileProblems(profile)
+    if (problems.length) throw new ApiError(400, problems[0])
+    const db = getDb()
+    let s = db.sitters.find((x) => x.id === actor.userId)
+    if (!s) {
+      const name = db.people.find((p) => p.id === actor.userId)?.name ?? actor.userId
+      s = { id: actor.userId, name, approved: false, unavailableDates: [], ...toRecord(profile) }
+      db.sitters.push(s)
+    } else {
+      Object.assign(s, toRecord(profile))
+    }
+    save()
+    return draftOf(s)
+  },
+
+  async getMyApplication(actor) {
+    await latency()
+    const a = getDb()
+      .applications.filter((x) => x.sitterId === actor.userId)
+      .sort((x, y) => y.submittedAt.localeCompare(x.submittedAt))[0]
+    return a ? applicationView(a, actor) : null
+  },
+
+  async getApplication(actor, id) {
+    await latency()
+    return applicationView(findApplication(actor, id), actor)
+  },
+
+  async submitApplication(actor, documents) {
+    await latency()
+    if (actor.role !== 'SITTER') throw new ApiError(403, 'Only sitters can apply.')
+    const db = getDb()
+    const sitter = db.sitters.find((x) => x.id === actor.userId)
+    if (!sitter || !sitter.bio) throw new ApiError(409, 'Complete your sitter profile before you submit documents.')
+    if (db.applications.some((x) => x.sitterId === actor.userId && x.status !== 'REJECTED')) {
+      throw new ApiError(409, 'You already have an application.')
+    }
+    if (documents.length < 2) throw new ApiError(400, 'Upload both your photo ID and proof of address.')
+    const a: ApplicationRecord = {
+      id: `va-${actor.userId}-${now().toString(36)}`,
+      sitterId: actor.userId,
+      status: 'SUBMITTED',
+      documents,
+      submittedAt: iso(now()),
+      backgroundChecks: [],
+    }
+    db.applications.push(a)
+    save()
+    return applicationView(a, actor)
+  },
+
+  async applicationAction(actor, id, action, input = {}) {
+    await latency()
+    const a = findApplication(actor, id)
+    if (action === 'REQUEST_REVISION' && !input.note?.trim()) throw new ApiError(400, 'A revision request needs a note for the sitter.')
+    if (action === 'REJECT' && !input.reason?.trim()) throw new ApiError(400, 'A rejection needs a reason for the sitter.')
+    if (action === 'RESUBMIT' && !input.documents?.length) throw new ApiError(400, 'Upload at least one document to resubmit.')
+    applyApplication(a, actor, action)
+    const at = iso(now())
+    switch (action) {
+      case 'START_REVIEW':
+        a.claimedBy = actor.userId
+        break
+      case 'START_BACKGROUND_CHECK':
+        a.backgroundChecks.push({ id: `bg-${now().toString(36)}`, method: input.method ?? 'MANUAL', status: 'PENDING', startedAt: at })
+        break
+      case 'RECORD_BACKGROUND_CHECK_RESULT': {
+        const check = a.backgroundChecks[a.backgroundChecks.length - 1]
+        check.status = input.passed ? 'PASSED' : 'FAILED'
+        check.completedAt = at
+        break
+      }
+      case 'REQUEST_REVISION':
+        a.revisionNote = input.note!.trim()
+        a.revisionDeadline = input.deadline
+        break
+      case 'APPROVE': {
+        a.decidedAt = at
+        const sitter = getDb().sitters.find((x) => x.id === a.sitterId)
+        if (sitter) sitter.approved = true
+        break
+      }
+      case 'REJECT':
+        a.rejectionReason = input.reason!.trim()
+        a.reapplyAfter = input.reapplyAfter
+        a.decidedAt = at
+        break
+      case 'RESUBMIT':
+        a.documents.push(...input.documents!)
+        a.submittedAt = at
+        a.claimedBy = undefined
+        break
+    }
+    save()
+    return applicationView(a, actor)
+  },
+
+  async listUnavailableDates(actor) {
+    await latency()
+    return [...(getDb().sitters.find((x) => x.id === actor.userId)?.unavailableDates ?? [])].sort()
+  },
+
+  async setDateUnavailable(actor, date, unavailable) {
+    await latency()
+    const s = getDb().sitters.find((x) => x.id === actor.userId)
+    if (!s || actor.role !== 'SITTER') throw new ApiError(403, 'Only sitters have a calendar.')
+    if (date <= hkDate(now())) throw new ApiError(400, 'Past days can’t be changed.')
+    const range = { startDate: date, endDate: addDays(date, 1) } as BookingRecord
+    if (calendarOf(s.id).some((b) => (b.status === 'CONFIRMED' || b.status === 'IN_PROGRESS') && overlaps(b, range))) {
+      throw new ApiError(409, 'That day is booked. Cancel the booking first if you can’t do it.')
+    }
+    s.unavailableDates = unavailable ? [...new Set([...s.unavailableDates, date])] : s.unavailableDates.filter((d) => d !== date)
+    save()
+    return [...s.unavailableDates].sort()
   },
 
   subscribe,

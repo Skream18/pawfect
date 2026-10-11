@@ -1,5 +1,5 @@
 import type { Message, Person, PetType, Review } from '../provisional'
-import type { FailureReason, PaymentMethod, TransactionView } from '../types'
+import type { BackgroundCheckView, FailureReason, PaymentMethod, TransactionView } from '../types'
 import {
   type BookingRecord,
   hkd,
@@ -11,6 +11,7 @@ import {
   quote,
 } from './rules'
 import { DAY, HOUR, addDays, hkDate, iso } from './time'
+import type { ApplicationRecord } from './verificationRules'
 
 export interface SitterRecord {
   id: string
@@ -35,9 +36,10 @@ export interface Db {
   bookings: BookingRecord[]
   reviews: Review[]
   messages: Message[]
+  applications: ApplicationRecord[]
 }
 
-export const DB_VERSION = 1
+export const DB_VERSION = 3
 
 
 const PEOPLE: Person[] = [
@@ -55,6 +57,7 @@ const PEOPLE: Person[] = [
   { id: 'joe', name: 'Joe Lau' },
   { id: 'lena', name: 'Lena Kwok' },
   { id: 'ravi', name: 'Ravi Menon' },
+  { id: 'sam', name: 'Sam Yip' },
 ]
 
 const SITTERS: Omit<SitterRecord, 'unavailableDates'>[] = [
@@ -124,15 +127,33 @@ const SITTERS: Omit<SitterRecord, 'unavailableDates'>[] = [
     radiusKm: 7,
     approved: true,
   },
-  ...['ivy', 'tom', 'joe', 'lena', 'ravi'].map((id) => ({
-    id,
-    name: PEOPLE.find((p) => p.id === id)!.name,
+  {
+    id: 'ivy',
+    name: 'Ivy Tsang',
     districtId: 'wan-chai',
     bio: '',
     skills: [],
-    petTypes: ['DOG' as PetType],
+    petTypes: [],
     nightlyRateMinor: 18_000,
     radiusKm: 5,
+    approved: false,
+  },
+  ...(
+    [
+      ['tom', 'north-point', 'Dog walker on weekends for three years. I live by the Quarry Bay promenade.', ['Leash training', 'Two dogs at once'], ['DOG']],
+      ['joe', 'mong-kok', 'Grew up with cats and now foster kittens for a local shelter.', ['Kittens', 'Bottle feeding'], ['CAT']],
+      ['lena', 'sai-ying-pun', 'Retired teacher with a quiet flat and lots of time for slow walks.', ['Senior dogs', 'Medication schedules'], ['DOG', 'CAT']],
+      ['ravi', 'tsim-sha-tsui', 'Student who loves dogs and is home most evenings.', ['Evening walks'], ['DOG']],
+    ] as [string, string, string, string[], PetType[]][]
+  ).map(([id, districtId, bio, skills, petTypes]) => ({
+    id,
+    name: PEOPLE.find((p) => p.id === id)!.name,
+    districtId,
+    bio,
+    skills,
+    petTypes,
+    nightlyRateMinor: 17_000,
+    radiusKm: 4,
     approved: false,
   })),
 ]
@@ -299,6 +320,30 @@ export function seed(now: number): Db {
   refunded.transactions.push(txn(refunded.id, 'REFUND', charge.amount.amountMinor, 'SUCCEEDED', now - DAY, charge.method))
   system(refunded, now - DAY - HOUR, 'Mei cancelled this booking. A full refund went back to the card.')
 
+  // Kit and Ada cover the payment states Mei's bookings don't: a charge still processing, a refund still on
+  // its way, and a refund that failed.
+  const processing = request('bk-1019', 'kit', 'daniel', 'Luna', 16, 2, now - 7 * HOUR)
+  confirm(processing, now - 5 * HOUR)
+  processing.transactions.push(txn(processing.id, 'BOOKING_CHARGE', totalOf(processing).amountMinor, 'PROCESSING', now - 20 * 60_000, 'CARD'))
+
+  const refunding = request('bk-1020', 'ada', 'grace', 'Pepper', 22, 3, now - 3 * DAY)
+  confirm(refunding, now - 3 * DAY + HOUR)
+  pay(refunding, now - 3 * DAY + 2 * HOUR, 'WECHAT_PAY')
+  refunding.status = 'CANCELLED'
+  refunding.cancellationReason = 'SITTER_CANCELLED'
+  refunding.transactions.push(txn(refunding.id, 'REFUND', totalOf(refunding).amountMinor, 'PROCESSING', now - 2 * HOUR, 'WECHAT_PAY'))
+  system(refunding, now - 2 * HOUR, 'Grace cancelled this booking. A full refund is on its way to the original payment method.')
+
+  const refundFailed = request('bk-1021', 'kit', 'omar', 'Luna', 28, 2, now - 5 * DAY)
+  confirm(refundFailed, now - 5 * DAY + HOUR)
+  pay(refundFailed, now - 5 * DAY + 2 * HOUR)
+  refundFailed.status = 'CANCELLED'
+  refundFailed.cancellationReason = 'OWNER_CANCELLED'
+  refundFailed.transactions.push(
+    txn(refundFailed.id, 'REFUND', totalOf(refundFailed).amountMinor, 'FAILED', now - DAY, 'CARD', 'PROVIDER_UNAVAILABLE'),
+  )
+  system(refundFailed, now - DAY, 'The refund couldn’t reach the card provider. Pawfect support will retry it.')
+
   // Other owners' bookings, so sitters have calendars and earnings.
   const ada = request('bk-1014', 'ada', 'wing', 'Pepper', 34, 3, now - DAY)
   confirm(ada, now - DAY + 2 * HOUR)
@@ -317,6 +362,15 @@ export function seed(now: number): Db {
   checkIn(adaPast, stayStart(adaPast) + 9 * HOUR)
   complete(adaPast, stayEnd(adaPast) - 5 * HOUR, 'SUCCEEDED')
   review(adaPast, stayEnd(adaPast) + DAY, 4, 'Lovely updates. Pepper was a little overfed.')
+
+  const wingDeclined = request('bk-1017', 'kit', 'wing', 'Luna', 26, 2, now - 4 * DAY)
+  wingDeclined.status = 'DECLINED'
+  wingDeclined.declineReason = 'SITTER_DECLINED'
+  system(wingDeclined, now - 4 * DAY + 6 * HOUR, 'Wing declined this request.')
+
+  const wingExpired = request('bk-1018', 'ada', 'wing', 'Pepper', 14, 2, now - 3 * DAY)
+  wingExpired.status = 'EXPIRED'
+  system(wingExpired, wingExpired.replyDeadline, 'This request expired because Wing didn’t reply within 24 hours.')
 
   // Older reviews from stays before these bookings, so ratings cross (or don't cross) the three-review line.
   const history: [string, number, string | undefined][] = [
@@ -345,6 +399,61 @@ export function seed(now: number): Db {
     }),
   )
 
+  const check = (status: BackgroundCheckView['status'], at: number): BackgroundCheckView => ({
+    id: id('bg'),
+    method: 'MANUAL',
+    status,
+    startedAt: iso(at),
+    completedAt: status === 'PENDING' ? undefined : iso(at + DAY),
+  })
+  const docs = (who: string) => [`hkid-${who}.pdf`, `address-proof-${who}.pdf`]
+  const approved = (sitterId: string, ago: number): ApplicationRecord => ({
+    id: `va-${sitterId}`,
+    sitterId,
+    status: 'APPROVED',
+    documents: docs(sitterId),
+    submittedAt: iso(now - ago * DAY),
+    claimedBy: 'sam',
+    decidedAt: iso(now - (ago - 3) * DAY),
+    backgroundChecks: [check('PASSED', now - (ago - 1) * DAY)],
+  })
+  const applications: ApplicationRecord[] = [
+    ...['wing', 'daniel', 'omar', 'grace', 'priya', 'hana'].map((s, i) => approved(s, 120 - i * 15)),
+    { id: 'va-tom', sitterId: 'tom', status: 'SUBMITTED', documents: docs('tom'), submittedAt: iso(now - 5 * HOUR), backgroundChecks: [] },
+    {
+      id: 'va-joe',
+      sitterId: 'joe',
+      status: 'UNDER_REVIEW',
+      documents: docs('joe'),
+      submittedAt: iso(now - 3 * DAY),
+      claimedBy: 'sam',
+      backgroundChecks: [check('PENDING', now - 2 * DAY)],
+    },
+    {
+      id: 'va-lena',
+      sitterId: 'lena',
+      status: 'REVISION_REQUESTED',
+      documents: docs('lena'),
+      submittedAt: iso(now - 4 * DAY),
+      claimedBy: 'sam',
+      revisionNote: 'The proof of address is cut off at the bottom. Please upload the full page, dated within the last three months.',
+      revisionDeadline: addDays(today, 6),
+      backgroundChecks: [],
+    },
+    {
+      id: 'va-ravi',
+      sitterId: 'ravi',
+      status: 'REJECTED',
+      documents: docs('ravi'),
+      submittedAt: iso(now - 20 * DAY),
+      claimedBy: 'sam',
+      rejectionReason: 'The background check didn’t pass, so we can’t approve this application.',
+      reapplyAfter: addDays(today, 70),
+      decidedAt: iso(now - 15 * DAY),
+      backgroundChecks: [check('FAILED', now - 18 * DAY)],
+    },
+  ]
+
   return {
     version: DB_VERSION,
     clockOffsetMs: 0,
@@ -355,5 +464,6 @@ export function seed(now: number): Db {
     bookings,
     reviews,
     messages,
+    applications,
   }
 }

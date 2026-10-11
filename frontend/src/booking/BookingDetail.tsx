@@ -124,7 +124,9 @@ function StatusNote({ b, isOwner, owner, sitter }: { b: BookingView; isOwner: bo
             <p className="t-small text-stone">
               {refund.status === 'SUCCEEDED'
                 ? `A full refund of ${money(refund.amount)} went back to your ${refundDestination(refund.method)}.`
-                : `A full refund of ${money(refund.amount)} is on its way to your ${refundDestination(refund.method)}.`}
+                : refund.status === 'FAILED'
+                  ? `The refund of ${money(refund.amount)} couldn’t reach your ${refundDestination(refund.method)}. Pawfect support will retry it; you don’t need to do anything.`
+                  : `A full refund of ${money(refund.amount)} is on its way to your ${refundDestination(refund.method)}.`}
             </p>
           )}
         </div>

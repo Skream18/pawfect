@@ -103,14 +103,14 @@ export function runTimeouts(): boolean {
   return changed
 }
 
-/** Moves the demo clock forward. Refunds and payouts in flight settle, then deadlines are applied. */
+/** Moves the demo clock forward. Money in flight settles, then deadlines are applied. */
 export function advanceClock(ms: number) {
   if (ms <= 0) return
   db.clockOffsetMs += ms
   const at = iso(now())
   for (const b of db.bookings) {
     for (const t of b.transactions) {
-      if (t.kind !== 'BOOKING_CHARGE' && (t.status === 'PENDING' || t.status === 'PROCESSING')) {
+      if (t.status === 'PENDING' || t.status === 'PROCESSING') {
         t.status = 'SUCCEEDED'
         t.updatedAt = at
       }

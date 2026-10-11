@@ -1,7 +1,23 @@
 import type { Actor } from './errors'
 import { mockApi, mockClock } from './mock/mockApi'
-import type { BookingQuote, Message, Person, Review, SitterProfileView, SitterSearch } from './provisional'
-import type { BookingAction, BookingView, PaymentMethod, TransactionView } from './types'
+import type {
+  ApplicationActionInput,
+  BookingQuote,
+  Message,
+  Person,
+  Review,
+  SitterProfileDraft,
+  SitterProfileView,
+  SitterSearch,
+} from './provisional'
+import type {
+  BookingAction,
+  BookingView,
+  PaymentMethod,
+  TransactionView,
+  VerificationAction,
+  VerificationApplicationView,
+} from './types'
 
 export { ApiError, type Actor } from './errors'
 
@@ -34,8 +50,24 @@ export interface PawfectApi {
   getSitter(actor: Actor, id: string): Promise<SitterProfileView>
   listMessages(actor: Actor, bookingId: string): Promise<Message[]>
   sendMessage(actor: Actor, bookingId: string, text: string): Promise<Message>
+  /** Owners see charges and refunds; sitters see their payouts. */
   listTransactions(actor: Actor): Promise<TransactionView[]>
   listPeople(): Promise<Person[]>
+
+  getMySitterProfile(actor: Actor): Promise<SitterProfileDraft | null>
+  saveSitterProfile(actor: Actor, profile: SitterProfileDraft): Promise<SitterProfileDraft>
+  getMyApplication(actor: Actor): Promise<VerificationApplicationView | null>
+  getApplication(actor: Actor, id: string): Promise<VerificationApplicationView>
+  submitApplication(actor: Actor, documents: string[]): Promise<VerificationApplicationView>
+  applicationAction(
+    actor: Actor,
+    id: string,
+    action: VerificationAction,
+    input?: ApplicationActionInput,
+  ): Promise<VerificationApplicationView>
+  listUnavailableDates(actor: Actor): Promise<string[]>
+  setDateUnavailable(actor: Actor, date: string, unavailable: boolean): Promise<string[]>
+
   /** Called whenever data changes, so open screens can refresh. The HTTP client will poll or use a socket. */
   subscribe(listener: () => void): () => void
 }

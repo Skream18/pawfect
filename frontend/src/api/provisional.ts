@@ -9,6 +9,9 @@
  *   [ ] Person (display names for user ids)
  *   [ ] BookingQuote (price preview before sending a request)
  *   [ ] BookingView.instructions: special requirements (§3.3.2); the mock sends them as the owner's first message
+ *   [ ] SitterProfileDraft (Create/Update Sitter Profile, §3.2.1)
+ *   [ ] ApplicationActionInput (inputs for VerificationAction: note, deadline, reason, documents, check result)
+ *   [ ] Unavailable dates on the sitter's calendar (§2.4.3)
  */
 import type { Money } from './types'
 
@@ -91,6 +94,28 @@ export interface Message {
   /** A graded photo in /photos, for PHOTO and VIDEO updates. */
   media?: { name: string; widths: number[]; alt: string; durationSeconds?: number }
   sentAt: string
+}
+
+/** A sitter's own profile, including before they're approved. */
+export interface SitterProfileDraft {
+  districtId: string
+  bio: string
+  skills: string[]
+  petTypes: PetType[]
+  nightlyRate: Money
+  radiusKm: number
+}
+
+export interface ApplicationActionInput {
+  documents?: string[]
+  method?: 'MANUAL' | 'PROVIDER'
+  passed?: boolean
+  note?: string
+  /** yyyy-mm-dd */
+  deadline?: string
+  reason?: string
+  /** yyyy-mm-dd */
+  reapplyAfter?: string
 }
 
 export interface BookingQuote {
