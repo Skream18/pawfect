@@ -68,8 +68,9 @@
     font-weight: 500;
     line-height: 1.4;
   }
+  /* Lining, not tabular: Schibsted's tabular set spaces out commas and decimal points. */
   .num {
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums;
   }
 
   /* Buttons: fill wipes left to right on hover */

@@ -18,7 +18,7 @@ export function ForSitters() {
             profile goes live.
           </p>
           <div data-reveal-item>
-            <Link to="/become-a-sitter" className="btn btn-inverse">
+            <Link to="/sitter" className="btn btn-inverse">
               Apply to sit
             </Link>
           </div>

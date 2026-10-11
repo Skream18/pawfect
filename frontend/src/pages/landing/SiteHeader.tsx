@@ -7,14 +7,11 @@ export function SiteHeader() {
         Pawfect
       </Link>
       <nav aria-label="Main" className="site-nav t-small">
-        <Link to="/search" className="link link-nav hide-on-phone">
+        <Link to="/owner/search" className="link link-nav">
           Find a sitter
         </Link>
-        <Link to="/become-a-sitter" className="link link-nav hide-on-phone">
+        <Link to="/sitter" className="link link-nav hide-on-phone">
           Become a sitter
-        </Link>
-        <Link to="/login" className="link link-nav">
-          Log in
         </Link>
       </nav>
     </header>

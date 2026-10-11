@@ -1,0 +1,372 @@
+import type { PawfectApi } from '../client'
+import { ApiError, type Actor } from '../errors'
+import { DISTRICTS, type SitterProfileView } from '../provisional'
+import type { BookingView, TransactionView } from '../types'
+import {
+  type BookingRecord,
+  allowedActions,
+  apply,
+  hkd,
+  overlaps,
+  paymentDeadlineFor,
+  paymentSummary,
+  quote,
+  replyDeadlineFor,
+} from './rules'
+import type { SitterRecord } from './seed'
+import {
+  addPayout,
+  advanceClock,
+  firstName,
+  getDb,
+  latency,
+  newTransaction,
+  now,
+  reset,
+  runTimeouts,
+  save,
+  subscribe,
+  systemMessage,
+} from './store'
+import { DAY, addDays, hkDate, iso } from './time'
+
+export const mockClock = { now }
+
+const PHOTO_UPDATES = [
+  { name: 'cat-dog-nose', widths: [640, 740], alt: 'A cat and a dog nose to nose', text: 'Best friends already.' },
+  { name: 'hand-and-cat', widths: [640, 1200], alt: 'A ginger cat leaning into a hand, eyes closed', text: 'Chin scratches.' },
+  { name: 'park-retriever', widths: [585], alt: 'A golden retriever being petted in a park', text: 'Evening walk done.' },
+  { name: 'sitter-sofa', widths: [640, 678], alt: 'A dog and a cat being stroked on the sofa', text: 'Sofa time.' },
+]
+
+function visible(b: BookingRecord, actor: Actor) {
+  if (actor.role === 'OWNER') return b.ownerId === actor.userId
+  if (actor.role === 'SITTER') return b.sitterId === actor.userId
+  return true
+}
+
+const calendarOf = (sitterId: string) => getDb().bookings.filter((b) => b.sitterId === sitterId)
+
+function view(b: BookingRecord, actor: Actor): BookingView {
+  const q = quote(b.nightlyRateMinor, b.startDate, b.endDate)
+  return {
+    id: b.id,
+    ownerId: b.ownerId,
+    sitterId: b.sitterId,
+    pets: b.pets,
+    startDate: b.startDate,
+    endDate: b.endDate,
+    nights: q.nights,
+    status: b.status,
+    declineReason: b.declineReason,
+    cancellationReason: b.cancellationReason,
+    sentAt: iso(b.sentAt),
+    replyDeadline: iso(b.replyDeadline),
+    paymentDeadline: b.paymentDeadline === undefined ? undefined : iso(b.paymentDeadline),
+    nightlyRate: hkd(b.nightlyRateMinor),
+    subtotal: q.subtotal,
+    serviceFee: q.serviceFee,
+    total: q.total,
+    paymentSummary: paymentSummary(b),
+    allowedActions: allowedActions(b, actor, now(), calendarOf(b.sitterId)),
+    transactions: [...b.transactions],
+  }
+}
+
+/** Every read starts like the real server would after its scheduled job: with deadlines already applied. */
+async function ready() {
+  await latency()
+  if (runTimeouts()) save()
+}
+
+function findBooking(actor: Actor, id: string) {
+  const b = getDb().bookings.find((x) => x.id === id)
+  if (!b || !visible(b, actor)) throw new ApiError(404, `No booking ${id}`)
+  return b
+}
+
+function requireDates(startDate: string, endDate: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+    throw new ApiError(400, 'Choose a start and end date.')
+  }
+  if (endDate <= startDate) throw new ApiError(400, 'The end date must be after the start date.')
+  if (startDate <= hkDate(now())) throw new ApiError(400, 'Choose a start date from tomorrow onwards.')
+}
+
+function distanceKm(fromId: string, toId: string) {
+  const a = DISTRICTS.find((d) => d.id === fromId)
+  const b = DISTRICTS.find((d) => d.id === toId)
+  if (!a || !b) return undefined
+  const rad = (deg: number) => (deg * Math.PI) / 180
+  const dLat = rad(b.lat - a.lat)
+  const dLng = rad(b.lng - a.lng)
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2
+  return Math.round(6371 * 2 * Math.asin(Math.sqrt(h)) * 10) / 10
+}
+
+function freeOn(sitter: SitterRecord, startDate: string, endDate: string) {
+  const range = { startDate, endDate } as BookingRecord
+  const booked = calendarOf(sitter.id).some(
+    (b) => (b.status === 'CONFIRMED' || b.status === 'IN_PROGRESS') && overlaps(b, range),
+  )
+  const blocked = sitter.unavailableDates.some((d) => d >= startDate && d < endDate)
+  return !booked && !blocked
+}
+
+function sitterView(s: SitterRecord, distance?: number): SitterProfileView {
+  const reviews = getDb()
+    .reviews.filter((r) => r.sitterId === s.id)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const average = reviews.reduce((sum, r) => sum + r.rating, 0) / (reviews.length || 1)
+  return {
+    id: s.id,
+    name: s.name,
+    districtId: s.districtId,
+    bio: s.bio,
+    skills: s.skills,
+    petTypes: s.petTypes,
+    nightlyRate: hkd(s.nightlyRateMinor),
+    radiusKm: s.radiusKm,
+    verified: s.approved,
+    reviewCount: reviews.length,
+    averageRating: reviews.length >= 3 ? Math.round(average * 10) / 10 : undefined,
+    reviews,
+    distanceKm: distance,
+  }
+}
+
+function findSitter(id: string) {
+  const s = getDb().sitters.find((x) => x.id === id && x.approved)
+  if (!s) throw new ApiError(404, 'This sitter isn’t available on Pawfect.')
+  return s
+}
+
+export const mockApi: PawfectApi = {
+  async listBookings(actor) {
+    await ready()
+    return getDb()
+      .bookings.filter((b) => visible(b, actor))
+      .sort((a, b) => a.startDate.localeCompare(b.startDate))
+      .map((b) => view(b, actor))
+  },
+
+  async getBooking(actor, id) {
+    await ready()
+    return view(findBooking(actor, id), actor)
+  },
+
+  async quoteBooking(_actor, sitterId, startDate, endDate) {
+    await latency()
+    requireDates(startDate, endDate)
+    return quote(findSitter(sitterId).nightlyRateMinor, startDate, endDate)
+  },
+
+  async requestBooking(actor, request) {
+    await ready()
+    if (actor.role !== 'OWNER') throw new ApiError(403, 'Only pet owners can send booking requests.')
+    const sitter = findSitter(request.sitterId)
+    requireDates(request.startDate, request.endDate)
+    if (!request.pets.trim()) throw new ApiError(400, 'Tell the sitter which pets they’ll look after.')
+    if (!freeOn(sitter, request.startDate, request.endDate)) {
+      throw new ApiError(409, `${firstName(sitter.id)} isn’t free for those dates. Try different dates.`)
+    }
+    const sentAt = now()
+    const b: BookingRecord = {
+      id: `bk-${sentAt.toString(36)}`,
+      ownerId: actor.userId,
+      sitterId: sitter.id,
+      pets: request.pets.trim(),
+      instructions: request.instructions?.trim() || undefined,
+      startDate: request.startDate,
+      endDate: request.endDate,
+      nightlyRateMinor: sitter.nightlyRateMinor,
+      status: 'PENDING',
+      sentAt,
+      replyDeadline: replyDeadlineFor(sentAt, request.startDate),
+      reviewLeft: false,
+      transactions: [],
+    }
+    getDb().bookings.push(b)
+    systemMessage(b.id, 'Request sent.')
+    if (b.instructions) {
+      getDb().messages.push({ id: `msg-req-${sentAt.toString(36)}`, bookingId: b.id, fromUserId: actor.userId, kind: 'TEXT', text: b.instructions, sentAt: iso(sentAt + 1) })
+    }
+    save()
+    return view(b, actor)
+  },
+
+  async bookingAction(actor, id, action, input = {}) {
+    await ready()
+    const b = findBooking(actor, id)
+    const at = now()
+    const calendar = calendarOf(b.sitterId)
+    const from = b.status
+    if (action === 'SEND_MESSAGE') throw new ApiError(400, 'Send messages with sendMessage.')
+    if (action === 'PAY' && !input.method) throw new ApiError(400, 'Choose a payment method.')
+    if (action === 'LEAVE_REVIEW' && !(input.rating && input.rating >= 1 && input.rating <= 5)) {
+      throw new ApiError(400, 'Choose a rating from 1 to 5 stars.')
+    }
+    apply(b, actor, action, at, calendar)
+    const sitter = firstName(b.sitterId)
+    const owner = firstName(b.ownerId)
+
+    switch (action) {
+      case 'ACCEPT': {
+        b.confirmedAt = at
+        b.paymentDeadline = paymentDeadlineFor(at, b.startDate)
+        systemMessage(b.id, `${sitter} accepted. Pay by the deadline to keep the dates.`)
+        for (const other of calendar) {
+          if (other.id !== b.id && other.status === 'PENDING' && overlaps(other, b)) {
+            other.status = 'DECLINED'
+            other.declineReason = 'DATES_UNAVAILABLE'
+            systemMessage(other.id, `${sitter} accepted another booking for these dates, so this request was declined.`)
+          }
+        }
+        break
+      }
+      case 'DECLINE':
+        b.declineReason = 'SITTER_DECLINED'
+        systemMessage(b.id, `${sitter} declined this request.`)
+        break
+      case 'CANCEL': {
+        b.cancellationReason =
+          from === 'PENDING' ? 'OWNER_WITHDREW' : actor.role === 'OWNER' ? 'OWNER_CANCELLED' : 'SITTER_CANCELLED'
+        const who = actor.role === 'OWNER' ? owner : sitter
+        const charge = b.transactions.find((t) => t.kind === 'BOOKING_CHARGE' && t.status === 'SUCCEEDED')
+        if (charge) {
+          newTransaction(b, 'REFUND', charge.amount.amountMinor, 'PROCESSING', { method: charge.method })
+          systemMessage(b.id, `${who} cancelled this booking. A full refund is on its way to the original payment method.`)
+        } else {
+          systemMessage(b.id, from === 'PENDING' ? `${who} withdrew this request.` : `${who} cancelled this booking.`)
+        }
+        break
+      }
+      case 'PAY': {
+        const succeed = getDb().paymentOutcome === 'SUCCEED'
+        newTransaction(b, 'BOOKING_CHARGE', quote(b.nightlyRateMinor, b.startDate, b.endDate).total.amountMinor,
+          succeed ? 'SUCCEEDED' : 'FAILED', { method: input.method, failureReason: succeed ? undefined : 'INSUFFICIENT_FUNDS' })
+        const how = input.method === 'CARD' ? 'by card' : 'with WeChat Pay'
+        systemMessage(b.id, succeed ? `Paid ${how}.` : 'Payment failed: insufficient funds. Nothing was charged.')
+        break
+      }
+      case 'CHECK_IN':
+        b.checkedInAt = at
+        systemMessage(b.id, `${sitter} checked in.`)
+        break
+      case 'CHECK_OUT':
+        b.completedAt = at
+        addPayout(b)
+        systemMessage(b.id, `${sitter} checked out. The stay is complete.`)
+        break
+      case 'SEND_PHOTO_UPDATE': {
+        const db = getDb()
+        const photo = PHOTO_UPDATES[db.photoCursor++ % PHOTO_UPDATES.length]
+        db.messages.push({
+          id: `msg-photo-${at.toString(36)}`,
+          bookingId: b.id,
+          fromUserId: b.sitterId,
+          kind: 'PHOTO',
+          text: photo.text,
+          media: { name: photo.name, widths: photo.widths, alt: photo.alt },
+          sentAt: iso(at),
+        })
+        break
+      }
+      case 'LEAVE_REVIEW':
+        b.reviewLeft = true
+        getDb().reviews.push({
+          id: `rv-${at.toString(36)}`,
+          bookingId: b.id,
+          sitterId: b.sitterId,
+          ownerName: owner,
+          rating: input.rating!,
+          comment: input.comment?.trim() || undefined,
+          createdAt: iso(at),
+        })
+        break
+    }
+    save()
+    return view(b, actor)
+  },
+
+  async getBookingReview(actor, bookingId) {
+    await latency()
+    findBooking(actor, bookingId)
+    return getDb().reviews.find((r) => r.bookingId === bookingId) ?? null
+  },
+
+  async listSitters(_actor, search) {
+    await ready()
+    if (search.startDate && search.endDate) requireDates(search.startDate, search.endDate)
+    return getDb()
+      .sitters.filter((s) => s.approved)
+      .filter((s) => !search.petType || s.petTypes.includes(search.petType))
+      .filter((s) => !(search.startDate && search.endDate) || freeOn(s, search.startDate, search.endDate))
+      .map((s) => ({ s, distance: search.districtId ? distanceKm(search.districtId, s.districtId) : undefined }))
+      .filter(({ s, distance }) => distance === undefined || distance <= s.radiusKm)
+      .map(({ s, distance }) => sitterView(s, distance))
+      .sort((a, b) => Math.round(a.distanceKm ?? 0) - Math.round(b.distanceKm ?? 0) || (b.averageRating ?? 0) - (a.averageRating ?? 0))
+  },
+
+  async getSitter(_actor, id) {
+    await latency()
+    return sitterView(findSitter(id))
+  },
+
+  async listMessages(actor, bookingId) {
+    await ready()
+    findBooking(actor, bookingId)
+    return getDb()
+      .messages.filter((m) => m.bookingId === bookingId)
+      .sort((a, b) => a.sentAt.localeCompare(b.sentAt))
+  },
+
+  async sendMessage(actor, bookingId, text) {
+    await ready()
+    const b = findBooking(actor, bookingId)
+    if (!allowedActions(b, actor, now(), calendarOf(b.sitterId)).includes('SEND_MESSAGE')) {
+      throw new ApiError(409, 'Messages are read-only now that this booking has ended.')
+    }
+    if (!text.trim()) throw new ApiError(400, 'Write a message first.')
+    const message = { id: `msg-${now().toString(36)}`, bookingId, fromUserId: actor.userId, kind: 'TEXT' as const, text: text.trim(), sentAt: iso(now()) }
+    getDb().messages.push(message)
+    save()
+    return message
+  },
+
+  async listTransactions(actor) {
+    await ready()
+    return getDb()
+      .bookings.filter((b) => visible(b, actor))
+      .flatMap((b) => b.transactions)
+      .sort((a: TransactionView, b: TransactionView) => b.createdAt.localeCompare(a.createdAt))
+  },
+
+  async listPeople() {
+    return getDb().people
+  },
+
+  subscribe,
+}
+
+/** Temporary demo controls. Only the demo bar and demo panels use these; delete with the mock. */
+export const demo = {
+  reset,
+  advance: advanceClock,
+  /** Moves the clock forward to the given moment (never backwards). */
+  advanceTo: (moment: number) => advanceClock(moment - now()),
+  aheadByMs: () => getDb().clockOffsetMs,
+  paymentOutcome: () => getDb().paymentOutcome,
+  setPaymentOutcome(outcome: 'SUCCEED' | 'INSUFFICIENT_FUNDS') {
+    getDb().paymentOutcome = outcome
+    save()
+  },
+  stayStartOf: (bookingId: string) => {
+    const b = getDb().bookings.find((x) => x.id === bookingId)
+    return b ? Date.parse(`${b.startDate}T09:00:00+08:00`) : now()
+  },
+  stayEndOf: (bookingId: string) => {
+    const b = getDb().bookings.find((x) => x.id === bookingId)
+    return b ? Date.parse(`${addDays(b.endDate, 1)}T00:00:00+08:00`) + DAY + 60_000 : now()
+  },
+}

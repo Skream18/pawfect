@@ -14,10 +14,10 @@ export function Hero() {
             arrive in the app.
           </p>
           <div data-reveal-item className="hero-actions">
-            <Link to="/search" className="btn btn-primary">
+            <Link to="/owner/search" className="btn btn-primary">
               Find a sitter
             </Link>
-            <Link to="/become-a-sitter" className="link">
+            <Link to="/sitter" className="link">
               Become a sitter
             </Link>
           </div>

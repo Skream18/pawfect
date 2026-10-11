@@ -1,0 +1,20 @@
+import type { Actor } from '../api/client'
+
+// TEMPORARY: who the demo lets you look around as. Delete with ViewAsProvider once real sign-in exists.
+export interface Persona extends Actor {
+  role: 'OWNER' | 'SITTER'
+  name: string
+  note: string
+}
+
+export const PERSONAS: Persona[] = [
+  { role: 'OWNER', userId: 'mei', name: 'Mei Lam', note: 'pet owner with bookings in every state' },
+  { role: 'OWNER', userId: 'kit', name: 'Kit Wong', note: 'pet owner' },
+  { role: 'OWNER', userId: 'ada', name: 'Ada Cheung', note: 'pet owner' },
+  { role: 'SITTER', userId: 'ivy', name: 'Ivy Tsang', note: 'new sitter, not applied yet' },
+  { role: 'SITTER', userId: 'wing', name: 'Wing Chan', note: 'approved sitter' },
+  { role: 'SITTER', userId: 'daniel', name: 'Daniel Ho', note: 'approved sitter' },
+]
+
+export const DEFAULT_OWNER = PERSONAS[0]
+export const DEFAULT_SITTER = PERSONAS[3]

@@ -19,7 +19,11 @@ export function Photo({ name, widths = [640], alt, ratio = 'auto', sizes = '100v
 
   if (!name) {
     return (
-      <div className={`photo photo-empty ${className}`} style={style} role="img" aria-label={alt}>
+      <div
+        className={`photo photo-empty ${className}`}
+        style={style}
+        {...(alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': true })}
+      >
         <span aria-hidden="true">{initial}</span>
       </div>
     )

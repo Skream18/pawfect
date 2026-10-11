@@ -3,6 +3,7 @@
 @import 'tailwindcss';
 @import './styles/components.css';
 @import './styles/landing.css';
+@import './styles/app.css';
 
 @theme inline {
   --color-*: initial;

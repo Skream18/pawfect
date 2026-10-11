@@ -4,15 +4,14 @@ const columns = [
   {
     title: 'Pet owners',
     links: [
-      { to: '/search', label: 'Find a sitter' },
+      { to: '/owner/search', label: 'Find a sitter' },
       { to: '#checks', label: 'How sitters are checked' },
     ],
   },
   {
     title: 'Sitters',
     links: [
-      { to: '/become-a-sitter', label: 'Apply to sit' },
-      { to: '/login', label: 'Log in' },
+      { to: '/sitter', label: 'Apply to sit' },
     ],
   },
   {
