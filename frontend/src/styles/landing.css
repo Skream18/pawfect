@@ -53,16 +53,26 @@
     }
   }
 
-  /* Hero: header + copy + photo share the first screen */
+  /* Hero: fills the first screen (behind the header too), over slowly changing photos */
   .hero {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
-    min-height: calc(100svh - var(--header-h));
+    justify-content: center;
+    min-height: 100svh;
+    margin-top: calc(-1 * var(--header-h));
+    padding-top: var(--header-h);
+    overflow: hidden;
+  }
+  .site-header {
+    position: relative;
+    z-index: 1;
   }
   .hero-copy {
     display: grid;
     gap: var(--s-5);
-    padding-block: var(--s-5) var(--s-6);
+    padding-block: var(--s-7) var(--s-9);
   }
   .hero-side {
     display: grid;
@@ -75,25 +85,59 @@
     align-items: center;
     gap: var(--s-5);
   }
-  .hero-photo {
-    position: relative;
-    flex: 1 0 42svh;
-    overflow: hidden;
-  }
-  .hero-photo .photo-bleed {
+  .hero-bg {
     position: absolute;
     inset: 0;
+    z-index: -1;
+    background: var(--bone);
   }
-  .hero-photo img {
+  /* Fades the photos back so the copy stays readable; raise for a stronger image. */
+  .hero-bg-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 1.8s var(--ease-in-out);
+  }
+  .hero-bg-slide[data-active='true'] {
+    opacity: var(--hero-bg-opacity);
+  }
+  .hero-bg-slide img {
     object-position: 50% 40%;
-    transform-origin: 50% 40%;
+    transform: scale(1.12);
+    transition: transform 12s linear;
+  }
+  /* A slow push-in while each photo is showing. */
+  .hero-bg-slide[data-active='true'] img {
+    transform: scale(1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-bg-slide img,
+    .hero-bg-slide[data-active='true'] img {
+      transform: none;
+      transition: none;
+    }
+  }
+  /* Bone wash at the bottom, so the hero runs smoothly into the next section. */
+  .hero-bg::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 30%;
+    background: linear-gradient(to bottom, transparent, var(--bone));
   }
   .photo-bleed {
+    position: absolute;
+    inset: 0;
     height: 100%;
     border-radius: 0;
   }
   .photo-bleed::after {
     display: none;
+  }
+  .hero-title,
+  .checks-title,
+  .stay-title {
+    color: var(--heading);
   }
   @media (min-width: 1024px) {
     .hero-copy {

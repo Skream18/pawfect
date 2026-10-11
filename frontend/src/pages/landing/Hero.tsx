@@ -1,10 +1,39 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Photo } from '../../components/Photo'
+
+/** The hero's background photos, in order. Add or swap entries here; each shows for SLIDE_MS. */
+const BACKGROUNDS = [
+  { name: 'hand-and-cat', widths: [640, 1200] },
+  { name: 'cat-dog-nose', widths: [640, 740] },
+]
+const SLIDE_MS = 10_000
+
+function HeroBackground() {
+  const [current, setCurrent] = useState(0)
+
+  useEffect(() => {
+    if (BACKGROUNDS.length < 2) return
+    const timer = window.setInterval(() => setCurrent((i) => (i + 1) % BACKGROUNDS.length), SLIDE_MS)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  return (
+    <div className="hero-bg" aria-hidden="true">
+      {BACKGROUNDS.map((bg, i) => (
+        <div key={bg.name} className="hero-bg-slide" data-active={i === current}>
+          <Photo name={bg.name} widths={bg.widths} sizes="100vw" alt="" className="photo-bleed" priority={i === 0} />
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export function Hero() {
   return (
     <section aria-labelledby="hero-title" className="hero">
-      <div data-reveal="load" className="wrap hero-copy">
+      <HeroBackground />
+      <div data-reveal="load" data-reveal-y="120" className="wrap hero-copy">
         <h1 id="hero-title" data-reveal-item className="t-display-xl hero-title">
           Your trusted in-home pet care companions
         </h1>
@@ -22,16 +51,6 @@ export function Hero() {
             </Link>
           </div>
         </div>
-      </div>
-      <div data-scale-photo className="hero-photo">
-        <Photo
-          name="cat-dog-nose"
-          widths={[640, 740]}
-          sizes="100vw"
-          alt="A tabby cat and a dog meeting nose to nose outdoors"
-          className="photo-bleed"
-          priority
-        />
       </div>
     </section>
   )

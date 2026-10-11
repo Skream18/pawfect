@@ -10,6 +10,10 @@
   --rule: #e3ddd2;
   --field: #8c8478;
   --placeholder-field: #ece6dc;
+  /* Main landing headings. */
+  --heading: var(--kiln);
+  /* How visible the hero's background photos are, 0 to 1. */
+  --hero-bg-opacity: 0.32;
 
   /* Status pairs: text / fill. Never used for CTAs. */
   --status-pending: #7a5a12;

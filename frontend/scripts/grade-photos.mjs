@@ -27,8 +27,9 @@ for (const [file, name] of Object.entries(photos)) {
   const { width } = await input.metadata()
   const graded = input.modulate({ saturation: 0.88 }).linear(scale, INK)
 
-  const largest = Math.min(width, 1280)
-  const widths = [...new Set([640, largest].filter((w) => w <= largest))]
+  // Up to 2560px so a full-screen photo (the hero background) stays sharp on large and high-density screens.
+  const largest = Math.min(width, 2560)
+  const widths = [...new Set([640, 1280, 1920, largest].filter((w) => w <= largest))]
 
   for (const w of widths) {
     const base = path.join(outDir, `${name}-${w}`)

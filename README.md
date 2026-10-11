@@ -186,6 +186,10 @@ pawfect/
 
 **Smooth-scroll feel across the whole page.** In `frontend/src/motion/motion.ts`, the Lenis options control this. For example, `new Lenis({ anchors: true, wheelMultiplier: 1.5 })` makes each mouse-wheel notch travel 50% further everywhere.
 
+**Hero background photos.** In `frontend/src/pages/landing/Hero.tsx`, `BACKGROUNDS` lists the photos the hero fades between, and `SLIDE_MS` is how long each one shows (10 seconds). New photos go in `Samples/`, then run `npm run photos` to make the web-sized versions. How strongly they show through is `--hero-bg-opacity` in `tokens.css`.
+
+**Heading colour.** `--heading` in `frontend/src/styles/tokens.css` sets the colour of the main landing headings.
+
 **Turn off the loading screen.** Set `INTRO_ENABLED = false` in `frontend/src/intro/introGate.ts`.
 
 ---

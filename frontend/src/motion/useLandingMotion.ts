@@ -14,10 +14,13 @@ export function useLandingMotion(root: RefObject<HTMLElement | null>) {
         const items = group.querySelectorAll('[data-reveal-item]')
         const onLoad = group.dataset.reveal === 'load'
 
+        // data-reveal-y overrides the travel, e.g. the hero rising from well below.
+        const y = group.dataset.revealY ? Number(group.dataset.revealY) : reveal.y
+
         const tween = gsap.from(items, {
           opacity: 0,
-          y: reveal.y,
-          duration: reveal.duration,
+          y,
+          duration: onLoad ? reveal.duration * 1.6 : reveal.duration,
           ease: reveal.ease,
           stagger: reveal.stagger,
           paused: onLoad,
