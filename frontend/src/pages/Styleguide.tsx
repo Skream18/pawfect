@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Button } from '../components/Button'
 import { Field } from '../components/Field'
+import { Loader } from '../components/Loader'
 import { Photo } from '../components/Photo'
 import { StatusChip, type StatusTone } from '../components/StatusChip'
 import { VerifiedMark } from '../components/VerifiedMark'
@@ -240,6 +241,17 @@ export default function Styleguide() {
               Become a sitter
             </a>
             <Button disabled>Send request</Button>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="flex items-center gap-6">
+              <Loader label="Finding sitters near you" />
+              <p className="t-small text-stone">Loading on bone, in kiln</p>
+            </div>
+            <div className="moss-band flex items-center gap-6 rounded-card p-6">
+              <Loader />
+              <p className="t-small">On moss, the paws switch to bone</p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-6 rounded-card bg-moss p-8 text-bone">

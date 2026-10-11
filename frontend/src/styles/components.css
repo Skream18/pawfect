@@ -1,3 +1,9 @@
+@keyframes paw-walk {
+  100% {
+    clip-path: inset(0 -30px 0 0);
+  }
+}
+
 @layer components {
   /* Type */
   .t-display-xl,
@@ -284,6 +290,38 @@
     font-weight: 500;
     font-size: clamp(36px, 6vw, 72px);
     color: var(--stone);
+  }
+
+  /* Loader: paw prints walking in, one step at a time */
+  .paw-loader {
+    display: flex;
+    width: calc(6 * 30px);
+    height: 50px;
+    color: var(--loader-color, var(--kiln));
+    filter: drop-shadow(30px 25px 0 currentColor) drop-shadow(60px 0 0 currentColor)
+      drop-shadow(120px 0 0 currentColor);
+    clip-path: inset(0 100% 0 0);
+    animation: paw-walk 2s infinite steps(7);
+  }
+  .paw-loader::before {
+    --paw: no-repeat radial-gradient(farthest-side, currentColor 92%, #0000);
+    content: '';
+    width: 30px;
+    height: 25px;
+    background:
+      var(--paw) left / 70% 70%,
+      var(--paw) right / 20% 20%,
+      var(--paw) top 0 right 15% / 20% 20%,
+      var(--paw) bottom 0 right 15% / 20% 20%;
+  }
+  .moss-band .paw-loader {
+    --loader-color: var(--bone);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .paw-loader {
+      animation: none;
+      clip-path: inset(0 -30px 0 0);
+    }
   }
 
   /* Chat */

@@ -1,4 +1,5 @@
 import { useLayoutEffect, type RefObject } from 'react'
+import { introDone } from '../intro/introGate'
 import { MOTION_OK, gsap, readRevealTokens, startSmoothScroll } from './motion'
 
 export function useLandingMotion(root: RefObject<HTMLElement | null>) {
@@ -13,15 +14,17 @@ export function useLandingMotion(root: RefObject<HTMLElement | null>) {
         const items = group.querySelectorAll('[data-reveal-item]')
         const onLoad = group.dataset.reveal === 'load'
 
-        gsap.from(items, {
+        const tween = gsap.from(items, {
           opacity: 0,
           y: reveal.y,
           duration: reveal.duration,
           ease: reveal.ease,
           stagger: reveal.stagger,
-          delay: onLoad ? 0.1 : 0,
+          paused: onLoad,
           scrollTrigger: onLoad ? undefined : { trigger: group, start: reveal.start, once: true },
         })
+        // The hero rises in as the loading screen clears, not unseen underneath it.
+        if (onLoad) introDone.then(() => tween.play())
       })
 
       gsap.utils.toArray<HTMLElement>('[data-scale-photo]').forEach((frame) => {

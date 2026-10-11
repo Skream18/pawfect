@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: pawfect
+
+pawfect:
+  pricing:
+    service-fee-rate: 0.12
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  writer-with-default-pretty-printer: true
+  writer-with-order-by-keys: true

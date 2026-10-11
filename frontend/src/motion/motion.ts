@@ -11,11 +11,21 @@ export { gsap, ScrollTrigger }
 export const MOTION_OK = '(prefers-reduced-motion: no-preference)'
 
 let lenis: Lenis | null = null
+let scrollLocked = false
+
+/** Holds the page still, e.g. while a full-screen overlay is up. */
+export function setScrollLocked(locked: boolean) {
+  scrollLocked = locked
+  document.documentElement.classList.toggle('scroll-locked', locked)
+  if (locked) lenis?.stop()
+  else lenis?.start()
+}
 
 export function startSmoothScroll() {
   if (!window.matchMedia(MOTION_OK).matches) return () => {}
 
   lenis = new Lenis({ anchors: true })
+  if (scrollLocked) lenis.stop()
   lenis.on('scroll', ScrollTrigger.update)
   const tick = (time: number) => lenis?.raf(time * 1000)
   gsap.ticker.add(tick)
