@@ -4,6 +4,7 @@
 @import './styles/components.css';
 @import './styles/landing.css';
 @import './styles/app.css';
+@import './styles/auth.css';
 
 @theme inline {
   --color-*: initial;

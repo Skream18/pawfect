@@ -18,7 +18,7 @@ This repository is the group project's working prototype: a designed website and
 | **Admin screens** | Verification queue and application review: start review, background check, request a revision, approve or reject. |
 | **Java backend** | Spring Boot domain model with state machines for bookings, sitter verification and payments, 991 automated tests, and an OpenAPI spec the front end's types are generated from. |
 
-**Not built yet:** real sign-in, a database, and real payments. The app screens run on **mock data in the browser**, with no backend needed. Everything that's temporary is labelled as such in the code (see *Swapping in the real backend* below).
+**Not built yet:** a real auth server and real email, a database, and real payments. Sign-up and log-in screens exist, but run on a mock. The app screens run on **mock data in the browser**, with no backend needed. Everything that's temporary is labelled as such in the code (see *Swapping in the real backend* below).
 
 ---
 
@@ -100,17 +100,34 @@ curl -H "X-Pawfect-Actor: SITTER:wing" http://localhost:5173/api/bookings
 
 ## Using the demo
 
-There's no sign-in yet. Instead:
+### Signing up and logging in (mocked)
 
-- **"Find a sitter"** takes you into the pet-owner screens as **Mei**, who has bookings in every state.
-- **"Become a sitter"** takes you into the sitter screens as **Ivy**, a new sitter who hasn't applied yet.
-- **"Staff: verify sitters"** in the footer takes you into the admin screens as **Sam**.
+The owner, sitter and admin screens need you to be signed in. The profile button at the top right offers **Create an account** (on a first visit) or **Log in**.
+
+- **Sign up:** choose **pet owner** or **pet sitter**, enter your email, enter the 6-digit code, then add your name and a password. You're signed in straight away and stay signed in until you sign out. Owners land on their bookings; sitters land on their verification application.
+- **Log in:** email and password, then a 6-digit code sent to that email.
+- **One email, one role.** An email registered as a pet owner can't also register as a sitter, and the other way round.
+- **No real email is sent yet.** A **Demo inbox** box in the corner shows the code the email would contain.
+- **Google and Apple** buttons are shown but don't work yet.
+- **Codes:** a code lasts 10 minutes and allows 5 wrong tries. You can ask for a new one after 30 seconds.
+
+Accounts are saved in your browser (`pawfect.auth` in localStorage), apart from the demo data. **Reset demo data** doesn't delete them.
+
+**Demo accounts.** Each seeded person can log in with `<id>@demo.pawfect.hk` and the password `pawfect-demo` (it's in `frontend/src/auth/demoAccounts.ts`):
+
+| Role | Emails |
+| --- | --- |
+| Pet owner | `mei@`, `kit@`, `ada@` |
+| Sitter | `ivy@`, `tom@`, `joe@`, `lena@`, `ravi@`, `wing@`, `daniel@` |
+| Admin | `sam@` |
+
+Mei has bookings in every state, Ivy is a new sitter who hasn't applied, Wing is an approved sitter, and Sam verifies sitters.
 
 A **Demo bar** sits at the top of every app screen:
 
 | Control | What it does |
 | --- | --- |
-| **Switch to** | Become another person: owners (Mei, Kit, Ada), sitters at every verification stage (Ivy, Tom, Joe, Lena, Ravi, Wing, Daniel), or Sam the admin. |
+| **Switch to** | Sign straight in as another seeded person, skipping the code: owners (Mei, Kit, Ada), sitters at every verification stage (Ivy, Tom, Joe, Lena, Ravi, Wing, Daniel), or Sam the admin. |
 | **Skip 24 hours** | Moves the demo clock forward. Unanswered requests expire, unpaid bookings are cancelled, and money in flight settles. |
 | **Reset demo data** | Puts everything back to the starting data. |
 
@@ -168,6 +185,7 @@ pawfect/
     └── src/
         ├── api/               API client, generated types, provisional types, and the mock server
         ├── app/               app shell and demo bar
+        ├── auth/              sign-up / log-in: the AuthApi interface, the mock, demo accounts and demo inbox
         ├── booking/           booking detail, timeline and chat (shared by owners and sitters)
         ├── components/        buttons, fields, chips, photos, loader
         ├── messages/          direct messages between owners and sitters
@@ -175,7 +193,6 @@ pawfect/
         ├── motion/            scroll and reveal animation
         ├── pages/             landing, owner, sitter and admin screens
         ├── styles/            design tokens and CSS
-        └── viewAs/            the temporary stand-in for sign-in
 ```
 
 ---
@@ -201,8 +218,9 @@ pawfect/
 The screens never talk to the mock directly. They call one interface, `frontend/src/api/client.ts`, which points at `mockApi` today. To go live:
 
 1. Write an HTTP version of `PawfectApi` (fetch plus the signed-in user) and export it as `api` in `client.ts`.
-2. Delete `frontend/src/api/mock/`, the demo bar (`src/app/DemoBar.tsx`), the demo panels and `src/viewAs/`.
-3. Move the types listed at the top of `frontend/src/api/provisional.ts` into the Java model, regenerate, and delete them from that file.
+2. Write an HTTP version of `AuthApi` (`frontend/src/auth/types.ts` lists every call and the error codes the screens expect) and export it as `authApi` in `frontend/src/auth/client.ts`. The server sends the emails. The screens and `AuthProvider` stay as they are.
+3. Delete `frontend/src/api/mock/`, `frontend/src/auth/mockAuth.ts`, the demo inbox (`auth/DemoInbox.tsx`, `auth/inbox.ts`), the demo bar (`src/app/DemoBar.tsx`) and the demo panels. Remove `signInAsDemo` from `AuthProvider`.
+4. Move the types listed at the top of `frontend/src/api/provisional.ts` into the Java model, regenerate, and delete them from that file.
 
 The booking and verification rules live **only in Java**. The front end shows whichever actions the server sends in `allowedActions`. `docs/adr/0001-transition-rules-live-in-java.md` explains why.
 
@@ -210,7 +228,7 @@ The booking and verification rules live **only in Java**. The front end shows wh
 
 ## Known limitations
 
-- **No sign-in.** "Viewing as" is a demo stand-in.
+- **Sign-in is mocked.** Accounts, passwords (salted SHA-256) and sessions live in your browser. Codes show in the demo inbox instead of being emailed. Google and Apple sign-in aren't wired up.
 - **Data isn't permanent.** The mock keeps it in your browser, and the backend keeps it in memory until it restarts.
 - **Payments are simulated.** No card or WeChat Pay details are collected.
 - **Photos.** The sample photos are low resolution, and some need their licences checked before launch. `Samples/pic 4.jpg` carries a stock watermark, so it's excluded from the site.

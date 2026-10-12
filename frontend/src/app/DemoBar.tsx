@@ -2,19 +2,22 @@ import { useNavigate } from 'react-router-dom'
 import { demo } from '../api/mock/mockApi'
 import { useApi } from '../api/useApi'
 import { DAY } from '../api/mock/time'
-import { PERSONAS, ROLE_HOME, type Persona } from '../viewAs/personas'
-import { useViewAs } from '../viewAs/context'
+import { useAuth } from '../auth/context'
+import { PERSONAS } from '../auth/demoAccounts'
+import { ROLE_HOME } from '../auth/homes'
+import type { AuthUser } from '../auth/types'
 
-// TEMPORARY: the demo's own controls. Delete with the mock server and the viewAsRole stub.
-export function DemoBar({ persona }: { persona: Persona }) {
-  const { setViewAsRole } = useViewAs()
+// TEMPORARY: the demo's own controls. "Switch to" signs straight in as a seeded person, skipping the code.
+export function DemoBar({ user }: { user: AuthUser }) {
+  const { signInAsDemo } = useAuth()
   const navigate = useNavigate()
   const { data: ahead = 0 } = useApi(async () => demo.aheadByMs(), [])
+  const persona = PERSONAS.find((p) => p.userId === user.userId)
 
-  const switchTo = (key: string) => {
-    const next = PERSONAS.find((p) => `${p.role}:${p.userId}` === key)
+  const switchTo = (userId: string) => {
+    const next = PERSONAS.find((p) => p.userId === userId)
     if (!next) return
-    setViewAsRole(next)
+    signInAsDemo(next)
     navigate(ROLE_HOME[next.role])
   }
 
@@ -25,29 +28,30 @@ export function DemoBar({ persona }: { persona: Persona }) {
       <div className="wrap demo-bar-inner">
         <span className="demo-tag">Demo</span>
         <p>
-          Viewing as <strong>{persona.name}</strong>
-          <span className="hide-on-phone">, {persona.note}</span>.
+          Signed in as <strong>{user.name}</strong>
+          <span className="hide-on-phone">, {persona?.note ?? 'your own account'}</span>.
         </p>
         <label className="demo-field">
           <span>Switch to</span>
-          <select className="demo-select" value={`${persona.role}:${persona.userId}`} onChange={(e) => switchTo(e.target.value)}>
+          <select className="demo-select" value={persona ? user.userId : ''} onChange={(e) => switchTo(e.target.value)}>
+            {!persona && <option value="">{user.name} (you)</option>}
             <optgroup label="Pet owners">
               {PERSONAS.filter((p) => p.role === 'OWNER').map((p) => (
-                <option key={p.userId} value={`OWNER:${p.userId}`}>
+                <option key={p.userId} value={p.userId}>
                   {p.name}
                 </option>
               ))}
             </optgroup>
             <optgroup label="Sitters">
               {PERSONAS.filter((p) => p.role === 'SITTER').map((p) => (
-                <option key={p.userId} value={`SITTER:${p.userId}`}>
+                <option key={p.userId} value={p.userId}>
                   {p.name}
                 </option>
               ))}
             </optgroup>
             <optgroup label="Pawfect staff">
               {PERSONAS.filter((p) => p.role === 'ADMIN').map((p) => (
-                <option key={p.userId} value={`ADMIN:${p.userId}`}>
+                <option key={p.userId} value={p.userId}>
                   {p.name} (admin)
                 </option>
               ))}

@@ -1,5 +1,5 @@
 import { useOutletContext } from 'react-router-dom'
-import type { Persona } from '../viewAs/personas'
+import type { AuthUser } from '../auth/types'
 
-/** The persona the current area is viewed as (from AreaLayout). Replaced by the signed-in user later. */
-export const useActor = () => useOutletContext<Persona>()
+/** The signed-in person, for screens inside an area (from AreaLayout). */
+export const useActor = () => useOutletContext<AuthUser>()

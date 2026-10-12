@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { api } from '../api/client'
 import { useApi } from '../api/useApi'
+import { useAuth } from '../auth/context'
+import { ROLE_HOME } from '../auth/homes'
+import type { AuthUser } from '../auth/types'
+import { AccountMenu } from '../components/AccountMenu'
 import { Loader } from '../components/Loader'
-import { personaFor, useViewAs } from '../viewAs/context'
-import type { Persona } from '../viewAs/personas'
 import { DemoBar } from './DemoBar'
 
 interface NavItem {
@@ -33,7 +34,7 @@ const APPLICANT_NAV: NavItem[] = [
 ]
 const ADMIN_NAV: NavItem[] = [{ to: '/admin', label: 'Verification queue', end: true }]
 
-function useNav(persona: Persona): NavItem[] {
+function useNav(persona: AuthUser): NavItem[] {
   const { data: application } = useApi(
     () => (persona.role === 'SITTER' ? api.getMyApplication(persona) : Promise.resolve(null)),
     [persona.userId],
@@ -47,46 +48,49 @@ function useNav(persona: Persona): NavItem[] {
   return application?.approved ? withCount(SITTER_NAV) : APPLICANT_NAV
 }
 
-/** The signed-in shell for one role. Entering /owner or /sitter picks a persona for that role (viewAsRole). */
-export function AreaLayout({ role }: { role: Persona['role'] }) {
-  const { viewAsRole, setViewAsRole } = useViewAs()
-  // Chosen once, when the area is entered. Correcting on every change would fight the demo bar's switch,
-  // because the router applies the navigation after the new persona is already set.
-  const [entered] = useState(() => personaFor(role, viewAsRole))
-  const persona = viewAsRole?.role === role ? viewAsRole : entered
-  const nav = useNav(persona)
+/** The signed-in shell for one role. Signed-out visitors go to log in; anyone else goes to their own area. */
+export function AreaLayout({ role }: { role: AuthUser['role'] }) {
+  const { user } = useAuth()
+  const { pathname, search } = useLocation()
 
-  useEffect(() => {
-    if (viewAsRole?.role !== role) setViewAsRole(entered)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  if (user === undefined) return <Loader />
+  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />
+  if (user.role !== role) return <Navigate to={ROLE_HOME[user.role]} replace />
+  return <AreaShell user={user} />
+}
+
+function AreaShell({ user }: { user: AuthUser }) {
+  const nav = useNav(user)
 
   return (
     <>
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <DemoBar persona={persona} />
+      <DemoBar user={user} />
       <header className="wrap site-header">
         <Link to="/" className="wordmark" aria-label="Pawfect home">
           Pawfect
         </Link>
-        <nav aria-label="Main" className="site-nav app-nav t-small">
-          {nav.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className="link link-nav">
-              {item.label}
-              {!!item.count && (
-                <span className="count-badge nav-count">
-                  {item.count}
-                  <span className="sr-only"> unread</span>
-                </span>
-              )}
-            </NavLink>
-          ))}
-        </nav>
+        <div className="header-end">
+          <nav aria-label="Main" className="site-nav app-nav t-small">
+            {nav.map((item) => (
+              <NavLink key={item.to} to={item.to} end={item.end} className="link link-nav">
+                {item.label}
+                {!!item.count && (
+                  <span className="count-badge nav-count">
+                    {item.count}
+                    <span className="sr-only"> unread</span>
+                  </span>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+          <AccountMenu />
+        </div>
       </header>
       <main id="main" className="wrap app-main">
-        {viewAsRole === persona ? <Outlet key={persona.userId} context={persona} /> : <Loader />}
+        <Outlet key={user.userId} context={user} />
       </main>
     </>
   )

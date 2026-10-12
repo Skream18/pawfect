@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Photo } from '../../components/Photo'
+import { useLandingLinks } from './useLandingLinks'
 
 /** The hero's background photos, in order. Add or swap entries here; each shows for SLIDE_MS. */
 const BACKGROUNDS = [
@@ -30,6 +31,7 @@ function HeroBackground() {
 }
 
 export function Hero() {
+  const links = useLandingLinks()
   return (
     <section aria-labelledby="hero-title" className="hero">
       <HeroBackground />
@@ -43,12 +45,21 @@ export function Hero() {
             arrive in the app.
           </p>
           <div data-reveal-item className="hero-actions">
-            <Link to="/owner/search" className="btn btn-primary">
-              Find a sitter
-            </Link>
-            <Link to="/sitter" className="link">
-              Become a sitter
-            </Link>
+            {links.findSitter && (
+              <Link to={links.findSitter} className="btn btn-primary">
+                Find a sitter
+              </Link>
+            )}
+            {links.dashboard && (
+              <Link to={links.dashboard} className="btn btn-primary">
+                Go to your dashboard
+              </Link>
+            )}
+            {links.becomeSitter && (
+              <Link to={links.becomeSitter} className="link">
+                Become a sitter
+              </Link>
+            )}
           </div>
         </div>
       </div>

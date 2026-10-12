@@ -1,10 +1,13 @@
-import type { Actor } from '../api/client'
+import type { AuthUser } from './types'
 
-// TEMPORARY: who the demo lets you look around as. Delete with ViewAsProvider once real sign-in exists.
-export interface Persona extends Actor {
-  name: string
+// TEMPORARY: the seeded people the demo lets you sign in as. Delete with the mock server.
+export interface Persona extends AuthUser {
   note: string
 }
+
+/** Every demo account signs in with this password (and a code from the demo inbox). */
+export const DEMO_PASSWORD = 'pawfect-demo'
+const email = (userId: string) => `${userId}@demo.pawfect.hk`
 
 export const PERSONAS: Persona[] = [
   { role: 'OWNER', userId: 'mei', name: 'Mei Lam', note: 'pet owner with bookings in every state' },
@@ -18,14 +21,4 @@ export const PERSONAS: Persona[] = [
   { role: 'SITTER', userId: 'wing', name: 'Wing Chan', note: 'approved sitter with requests and stays' },
   { role: 'SITTER', userId: 'daniel', name: 'Daniel Ho', note: 'approved sitter' },
   { role: 'ADMIN', userId: 'sam', name: 'Sam Yip', note: 'Pawfect admin who verifies sitters' },
-]
-
-export const DEFAULT_OWNER = PERSONAS[0]
-export const DEFAULT_SITTER = PERSONAS[3]
-export const DEFAULT_ADMIN = PERSONAS[10]
-
-export const ROLE_HOME: Record<Persona['role'], string> = {
-  OWNER: '/owner',
-  SITTER: '/sitter',
-  ADMIN: '/admin',
-}
+].map((p) => ({ ...p, role: p.role as Persona['role'], email: email(p.userId) }))

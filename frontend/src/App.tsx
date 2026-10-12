@@ -1,8 +1,14 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AreaLayout } from './app/AreaLayout'
+import { AuthProvider } from './auth/AuthProvider'
+import { DemoInbox } from './auth/DemoInbox'
 import { PawTrail } from './components/PawTrail'
 import { INTRO_ENABLED } from './intro/introGate'
 import { PawfectIntro } from './intro/PawfectIntro'
+import { AuthLayout } from './pages/auth/AuthLayout'
+import LoginPage from './pages/auth/LoginPage'
+import RegisterChoice from './pages/auth/RegisterChoice'
+import RegisterPage from './pages/auth/RegisterPage'
 import Landing from './pages/Landing'
 import NotBuilt from './pages/NotBuilt'
 import Styleguide from './pages/Styleguide'
@@ -22,18 +28,23 @@ import ProfilePage from './pages/sitter/ProfilePage'
 import SitterBookingPage from './pages/sitter/SitterBookingPage'
 import SitterDashboard from './pages/sitter/SitterDashboard'
 import { ApprovedOnly } from './pages/sitter/SitterHome'
-import { ViewAsProvider } from './viewAs/ViewAsProvider'
 
 export default function App() {
   return (
-    <ViewAsProvider>
+    <AuthProvider>
       <BrowserRouter>
         {/* Mounted once, outside the routes, so it shows on first load or a hard refresh only. */}
         {INTRO_ENABLED && <PawfectIntro />}
         <PawTrail />
+        <DemoInbox />
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/styleguide" element={<Styleguide />} />
+          <Route element={<AuthLayout />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterChoice />} />
+            <Route path="/register/:role" element={<RegisterPage />} />
+          </Route>
           <Route path="/owner" element={<AreaLayout role="OWNER" />}>
             <Route index element={<OwnerDashboard />} />
             <Route path="search" element={<SearchPage />} />
@@ -61,6 +72,6 @@ export default function App() {
           <Route path="*" element={<NotBuilt />} />
         </Routes>
       </BrowserRouter>
-    </ViewAsProvider>
+    </AuthProvider>
   )
 }

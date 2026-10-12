@@ -51,3 +51,23 @@ export const DoneIcon = ({ size = 16 }: IconProps) => (
     <path d="M5.5 8.25l1.75 1.75L10.75 6.5" />
   </svg>
 )
+
+export const UserIcon = ({ size = 16 }: IconProps) => (
+  <svg {...base(size)}>
+    <circle cx="8" cy="5.5" r="2.75" />
+    <path d="M2.75 13.75c.6-2.6 2.75-4.25 5.25-4.25s4.65 1.65 5.25 4.25" />
+  </svg>
+)
+
+export const EyeIcon = ({ size = 16 }: IconProps) => (
+  <svg {...base(size)}>
+    <path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z" />
+    <circle cx="8" cy="8" r="2" />
+  </svg>
+)
+
+export const EyeOffIcon = ({ size = 16 }: IconProps) => (
+  <svg {...base(size)}>
+    <path d="M6.2 3.8A6.6 6.6 0 0 1 8 3.5c4.1 0 6.5 4.5 6.5 4.5a11 11 0 0 1-1.9 2.4M4.1 4.9C2.4 6.1 1.5 8 1.5 8S3.9 12.5 8 12.5c1.2 0 2.2-.4 3.1-.9M2.5 2.5l11 11" />
+  </svg>
+)

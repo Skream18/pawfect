@@ -3,14 +3,14 @@ import { useNavigate } from 'react-router-dom'
 import { api, type Actor } from '../api/client'
 import type { ConversationView } from '../api/provisional'
 import { usePeople } from '../app/usePeople'
-import { useViewAs } from '../viewAs/context'
-import { PERSONAS } from '../viewAs/personas'
+import { useAuth } from '../auth/context'
+import { PERSONAS } from '../auth/demoAccounts'
 
 // TEMPORARY: lets one person write the other side of a conversation in the demo. Delete with the mock server.
 export function MessagesDemoPanel({ conversation, actor }: { conversation: ConversationView; actor: Actor }) {
   const people = usePeople()
   const navigate = useNavigate()
-  const { setViewAsRole } = useViewAs()
+  const { signInAsDemo } = useAuth()
   const [reply, setReply] = useState('')
   const [error, setError] = useState<string | null>(null)
 
@@ -32,7 +32,7 @@ export function MessagesDemoPanel({ conversation, actor }: { conversation: Conve
 
   const switchSides = () => {
     if (!persona) return
-    setViewAsRole(persona)
+    signInAsDemo(persona)
     navigate(`/${otherRole === 'OWNER' ? 'owner' : 'sitter'}/messages/${conversation.id}`)
   }
 
