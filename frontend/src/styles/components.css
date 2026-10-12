@@ -379,7 +379,7 @@
 
 @keyframes paw-fade {
   from {
-    opacity: 0.8;
+    opacity: var(--paw-opacity, 0.8);
   }
   to {
     opacity: 0;

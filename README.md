@@ -190,7 +190,7 @@ pawfect/
 
 **Heading colour.** `--heading` in `frontend/src/styles/tokens.css` sets the colour of the main landing headings.
 
-**Paw-print trail.** Orange paw prints follow the mouse on every page. `PAW_TRAIL` at the top of `frontend/src/components/PawTrail.tsx` holds the colour, how many prints show at once, the fade time, and the distance and time between prints. To remove it, delete `<PawTrail />` from `App.tsx`.
+**Paw-print trail.** Orange paw prints follow the mouse on every page: full strength on the landing page, faint (15%) on the owner, sitter and admin pages. `PAW_TRAIL` at the top of `frontend/src/components/PawTrail.tsx` holds the colour, the two strengths (`opacity`), how many prints show at once, the fade time, and the distance and time between prints. To remove it, delete `<PawTrail />` from `App.tsx`.
 
 **Turn off the loading screen.** Set `INTRO_ENABLED = false` in `frontend/src/intro/introGate.ts`.
 

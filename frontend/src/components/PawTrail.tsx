@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { useLocation } from 'react-router-dom'
 
 /*
  * Cat paw prints that follow the mouse, after clement87/cat-paw-prints (MIT): a four-step gait (front-left,
@@ -16,6 +17,8 @@ const PAW_TRAIL = {
   /** Minimum time between prints. */
   spawnIntervalMs: 15,
   sizePx: 30,
+  /** Starting opacity of a print on the landing page, and on every other page (owner, sitter, admin). */
+  opacity: { landing: 0.8, elsewhere: 0.15 },
 }
 
 // Where each step of the gait lands, relative to the pointer: sideways (- left, + right) and how far behind.
@@ -30,8 +33,19 @@ const SIDE_OFFSET = 16
 // A pad and four toes, toes pointing up (the direction of travel once rotated).
 const PAW_SVG = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><ellipse cx="12" cy="16.5" rx="5.2" ry="4.4"/><ellipse cx="5.6" cy="10.4" rx="1.9" ry="2.4" transform="rotate(-20 5.6 10.4)"/><ellipse cx="9.6" cy="6.4" rx="2" ry="2.6" transform="rotate(-6 9.6 6.4)"/><ellipse cx="14.4" cy="6.4" rx="2" ry="2.6" transform="rotate(6 14.4 6.4)"/><ellipse cx="18.4" cy="10.4" rx="1.9" ry="2.4" transform="rotate(20 18.4 10.4)"/></svg>`
 
-/** Mounted once for the whole site. Mouse only, and off for people who've asked for reduced motion. */
+/**
+ * Mounted once for the whole site (inside the router). Full strength on the landing page, faint in the app.
+ * Mouse only, and off for people who've asked for reduced motion.
+ */
 export function PawTrail() {
+  const { pathname } = useLocation()
+  const layerRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    const opacity = pathname === '/' ? PAW_TRAIL.opacity.landing : PAW_TRAIL.opacity.elsewhere
+    layerRef.current?.style.setProperty('--paw-opacity', String(opacity))
+  }, [pathname])
+
   useEffect(() => {
     const motionOk = window.matchMedia('(prefers-reduced-motion: no-preference)')
     const layer = document.createElement('div')
@@ -40,7 +54,9 @@ export function PawTrail() {
     layer.style.setProperty('--paw-color', PAW_TRAIL.color)
     layer.style.setProperty('--paw-size', `${PAW_TRAIL.sizePx}px`)
     layer.style.setProperty('--paw-fade', `${PAW_TRAIL.fadeMs}ms`)
+    layer.style.setProperty('--paw-opacity', String(window.location.pathname === '/' ? PAW_TRAIL.opacity.landing : PAW_TRAIL.opacity.elsewhere))
     document.body.appendChild(layer)
+    layerRef.current = layer
 
     let last: { x: number; y: number; at: number } | null = null
     let step = 0
