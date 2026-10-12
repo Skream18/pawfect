@@ -1,0 +1,97 @@
+:root {
+  /* Color */
+  --bone: #f7f4ef;
+  --paper: #fffdf9;
+  --ink: #1c1a17;
+  --stone: #6b645b;
+  --kiln: #a9542f;
+  --kiln-hover: #934625;
+  --moss: #2e3b33;
+  --rule: #e3ddd2;
+  --field: #8c8478;
+  --placeholder-field: #ece6dc;
+  /* Main landing headings. */
+  --heading: var(--kiln);
+  /* How visible the hero's background photos are, 0 to 1. */
+  --hero-bg-opacity: 0.32;
+
+  /* Status pairs: text / fill. Never used for CTAs. */
+  --status-pending: #7a5a12;
+  --status-pending-fill: #f2e6c8;
+  --status-ok: #2f6b47;
+  --status-ok-fill: #dde9df;
+  --status-active: #2d5674;
+  --status-active-fill: #dce6ee;
+  --status-done: #4a453f;
+  --status-done-fill: #e8e3da;
+  --status-stop: #9e2a2b;
+  --status-stop-fill: #f4dcdb;
+
+  /* Type */
+  --font-display: 'Zodiak', 'Noto Serif TC', Georgia, serif;
+  --font-body: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', 'Noto Sans TC', system-ui, sans-serif;
+
+  --text-display-xl: clamp(52px, 7.2vw, 128px);
+  --text-display: clamp(48px, 6vw, 96px);
+  --text-h1: clamp(36px, 4vw, 60px);
+  --text-h2: clamp(36px, 3.4vw, 48px);
+  --text-h3: 24px;
+  --text-lead: 21px;
+  --text-body: 18px;
+  --text-body-app: 16px;
+  --text-small: 14px;
+  --text-micro: 12px;
+
+  --measure-body: 66ch;
+  --measure-lead: 52ch;
+
+  /* Space (4px base) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --s-9: 96px;
+  --s-10: 128px;
+  --s-11: 192px;
+
+  --section-gap: var(--s-11);
+  --header-h: 80px;
+  /* How far you scroll per step of "A stay, start to finish". Smaller = faster. */
+  --stage-travel: 16vh;
+  --page-max: 1440px;
+  --gutter: 24px;
+  --margin: clamp(16px, 5vw, 80px);
+
+  /* Shape: radius encodes role */
+  --radius-photo: 2px;
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-bubble: 18px;
+  --shadow-overlay: 0 12px 32px rgb(28 26 23 / 0.14);
+  --photo-inner-rule: rgb(28 26 23 / 0.08);
+
+  /* Motion */
+  --dur-fast: 160ms;
+  --dur: 280ms;
+  --dur-slow: 640ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --ease-in-out: cubic-bezier(0.6, 0, 0.2, 1);
+}
+
+@media (max-width: 767px) {
+  :root {
+    --section-gap: var(--s-9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+    --dur-slow: 0ms;
+  }
+}
