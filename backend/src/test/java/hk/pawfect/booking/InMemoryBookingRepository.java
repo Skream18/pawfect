@@ -1,5 +1,6 @@
 package hk.pawfect.booking;
 
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +29,22 @@ public class InMemoryBookingRepository implements BookingRepository {
     }
 
     @Override
+    public List<Booking> findByOwner(String ownerId) {
+        return findAll().stream().filter(b -> b.ownerId().equals(ownerId)).toList();
+    }
+
+    @Override
     public List<Booking> findBySitter(String sitterId) {
         return findAll().stream().filter(b -> b.sitterId().equals(sitterId)).toList();
+    }
+
+    @Override
+    public List<Booking> findBySitters(Collection<String> sitterIds) {
+        return findAll().stream().filter(b -> sitterIds.contains(b.sitterId())).toList();
+    }
+
+    @Override
+    public List<Booking> findActive() {
+        return findAll().stream().filter(b -> !b.status().isTerminal()).toList();
     }
 }

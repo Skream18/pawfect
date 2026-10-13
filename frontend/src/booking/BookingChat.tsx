@@ -104,7 +104,7 @@ export function BookingChat({ booking, actor, otherName }: Props) {
       </div>
       <div ref={body} className="thread-body" aria-live="polite">
         {error && <p className="error-text">Messages didn’t load. {error.message}</p>}
-        {!messages && !error && <Loader label="Loading messages" />}
+        {!messages && !error && <Loader variant="inline" label="Loading messages" />}
         {messages?.map((m) => <MessageItem key={m.id} message={m} own={m.fromUserId === actor.userId} />)}
       </div>
       {canSend ? (

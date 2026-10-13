@@ -2,114 +2,138 @@ package hk.pawfect.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import hk.pawfect.booking.Booking;
-import hk.pawfect.booking.BookingRepository;
+import hk.pawfect.config.DemoClock;
 import hk.pawfect.payment.PaymentMethod;
-import hk.pawfect.payment.PricingPolicy;
-import hk.pawfect.payment.Transaction;
-import hk.pawfect.shared.Actor;
 import hk.pawfect.shared.HongKong;
 import hk.pawfect.shared.Money;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
-import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDate;
-import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/** Runs against H2 (application-test.yml). Each test uses its own sitter so the shared database doesn't make them clash. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class BookingControllerTest {
 
     private static final String OWNER = "OWNER:mei";
-    private static final String SITTER = "SITTER:wing";
+    private static final Money RATE = Money.hkd(45_000);
 
     @Autowired
     private MockMvc mvc;
 
     @Autowired
-    private BookingRepository repository;
-
-    @Autowired
-    private PricingPolicy pricing;
-
-    @Autowired
-    private Clock clock;
+    private DemoClock clock;
 
     private final ObjectMapper json = new ObjectMapper().registerModule(new JavaTimeModule());
 
+    @AfterEach
+    void resetClock() {
+        clock.setOffsetMs(0);
+    }
+
     @Test
-    void sendsAcceptsAndStartsPayingForABooking() throws Exception {
-        LocalDate start = LocalDate.now().plusDays(10);
-        LocalDate end = start.plusDays(2);
+    void walksABookingFromRequestToCheckOut() throws Exception {
+        String sitter = newSitter();
+        LocalDate start = today().plusDays(10);
+        String id = requestBooking(sitter, start, start.plusDays(2));
 
-        String id = requestBooking("wing", "Bao", start, end);
-
-        mvc.perform(post("/api/bookings/{id}/accept", id).header(ActorResolver.HEADER, SITTER))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("CONFIRMED"));
-
-        // Pay for booking only starts the charge; settling it (succeeding/failing) is payment processing,
-        // owned by §3.6 and out of scope here, so the summary right after paying is PROCESSING, not PAID.
+        act(id, "accept", sitter).andExpect(jsonPath("$.status").value("CONFIRMED"));
         mvc.perform(post("/api/bookings/{id}/pay", id)
                         .header(ActorResolver.HEADER, OWNER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(new BookingActionRequest(PaymentMethod.CARD))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.paymentSummary").value("PROCESSING"));
+                .andExpect(jsonPath("$.paymentSummary").value("PAID"));
+
+        moveClockTo(start);
+        act(id, "check-in", sitter).andExpect(jsonPath("$.status").value("IN_PROGRESS"));
+        act(id, "check-out", sitter)
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.transactions[1].kind").value("SITTER_PAYOUT"))
+                .andExpect(jsonPath("$.transactions[1].status").value("SUCCEEDED"));
+
+        mvc.perform(post("/api/bookings/{id}/review", id).header(ActorResolver.HEADER, OWNER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.allowedActions", hasSize(0)));
     }
 
     @Test
-    void checksInAndChecksOutAnAlreadyPaidBooking() throws Exception {
-        // Check-in requires a succeeded charge, which only payment settlement (out of scope here) produces.
-        // Seed an already-paid booking directly, the way DemoData does, to exercise check-in/check-out for real.
-        // The stay must already have started (for STAY_HAS_STARTED) by the time the HTTP check-in call runs
-        // against the real clock, so start/accept/pay are all placed safely in the past relative to "now".
-        Instant now = clock.instant();
-        Instant sentAt = now.minus(Duration.ofDays(5));
-        LocalDate start = LocalDate.now(clock.withZone(HongKong.ZONE)).minusDays(3);
-        LocalDate end = start.plusDays(3);
-        Booking booking = Booking.request("test-paid", "mei", "wing", "Bao", start, end, Money.hkd(20_000), pricing,
-                sentAt);
-        booking.accept(Actor.sitter("wing"), sentAt.plus(Duration.ofHours(1)), List.of());
-        Transaction charge = booking.pay(Actor.owner("mei"), PaymentMethod.CARD, sentAt.plus(Duration.ofHours(2)));
-        charge.startProcessing(sentAt.plus(Duration.ofHours(2)));
-        charge.succeed(sentAt.plus(Duration.ofHours(2)));
-        repository.save(booking);
-
-        mvc.perform(post("/api/bookings/{id}/check-in", "test-paid").header(ActorResolver.HEADER, SITTER))
+    void pricesTheStayAtTheSittersOwnRate() throws Exception {
+        LocalDate start = today().plusDays(3);
+        mvc.perform(get("/api/bookings/quote")
+                        .param("sitterId", newSitter())
+                        .param("startDate", start.toString())
+                        .param("endDate", start.plusDays(2).toString())
+                        .param("nightlyRateMinor", "45000"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("IN_PROGRESS"));
+                .andExpect(jsonPath("$.nights").value(2))
+                .andExpect(jsonPath("$.subtotal.amountMinor").value(90_000))
+                .andExpect(jsonPath("$.total.amountMinor").value(100_800));
+    }
 
-        mvc.perform(post("/api/bookings/{id}/check-out", "test-paid").header(ActorResolver.HEADER, SITTER))
+    @Test
+    void blockedNightsAreRefusedWithTheRangeTheScreenNeeds() throws Exception {
+        String sitter = newSitter();
+        LocalDate start = today().plusDays(20);
+        block(sitter, start.plusDays(1)).andExpect(status().isOk());
+        block(sitter, start.plusDays(2)).andExpect(status().isOk());
+
+        mvc.perform(get("/api/bookings/quote")
+                        .param("sitterId", sitter.substring("SITTER:".length()))
+                        .param("startDate", start.toString())
+                        .param("endDate", start.plusDays(4).toString())
+                        .param("nightlyRateMinor", "45000"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SITTER_UNAVAILABLE"))
+                .andExpect(jsonPath("$.from").value(start.plusDays(1).toString()))
+                .andExpect(jsonPath("$.to").value(start.plusDays(2).toString()));
+
+        mvc.perform(get("/api/calendar/unavailable-dates").header(ActorResolver.HEADER, sitter))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("COMPLETED"));
+                .andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @Test
+    void movingTheDemoClockPastTheReplyDeadlineExpiresTheRequest() throws Exception {
+        String sitter = newSitter();
+        String id = requestBooking(sitter, today().plusDays(5), today().plusDays(7));
+
+        mvc.perform(put("/api/demo/clock")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"offsetMs\":" + Duration.ofHours(25).toMillis() + "}"))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/bookings/{id}", id).header(ActorResolver.HEADER, OWNER))
+                .andExpect(jsonPath("$.status").value("EXPIRED"));
     }
 
     @Test
     void decliningThenAcceptingTheSameBookingIsConflict() throws Exception {
-        String id = requestBooking("wing", "Luna", LocalDate.now().plusDays(5), LocalDate.now().plusDays(7));
+        String sitter = newSitter();
+        String id = requestBooking(sitter, today().plusDays(5), today().plusDays(7));
 
-        mvc.perform(post("/api/bookings/{id}/decline", id).header(ActorResolver.HEADER, SITTER))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("DECLINED"));
-
-        mvc.perform(post("/api/bookings/{id}/accept", id).header(ActorResolver.HEADER, SITTER))
+        act(id, "decline", sitter).andExpect(jsonPath("$.status").value("DECLINED"));
+        mvc.perform(post("/api/bookings/{id}/accept", id).header(ActorResolver.HEADER, sitter))
                 .andExpect(status().isConflict());
     }
 
@@ -126,29 +150,41 @@ class BookingControllerTest {
     }
 
     @Test
-    void quotesAPriceBeforeSendingARequest() throws Exception {
-        LocalDate start = LocalDate.now().plusDays(3);
-        LocalDate end = start.plusDays(2);
-
-        mvc.perform(get("/api/bookings/quote")
-                        .param("sitterId", "wing")
-                        .param("startDate", start.toString())
-                        .param("endDate", end.toString()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.nights").value(2));
-    }
-
-    @Test
-    void listsOnlyBookingsTheOwnerIsPartyTo() throws Exception {
-        requestBooking("wing", "Bao", LocalDate.now().plusDays(15), LocalDate.now().plusDays(16));
+    void listsTheOwnersBookings() throws Exception {
+        requestBooking(newSitter(), today().plusDays(15), today().plusDays(16));
 
         mvc.perform(get("/api/bookings").header(ActorResolver.HEADER, OWNER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(1))));
     }
 
-    private String requestBooking(String sitterId, String pets, LocalDate start, LocalDate end) throws Exception {
-        String body = json.writeValueAsString(new BookingCreateRequest(sitterId, pets, start, end));
+    private static LocalDate today() {
+        return LocalDate.now(HongKong.ZONE);
+    }
+
+    private static String newSitter() {
+        return "SITTER:sitter-" + UUID.randomUUID();
+    }
+
+    private void moveClockTo(LocalDate day) {
+        clock.setOffsetMs(Duration.between(clock.instant(), HongKong.startOf(day).plusSeconds(3600)).toMillis());
+    }
+
+    private ResultActions act(String id, String action, String sitter) throws Exception {
+        return mvc.perform(post("/api/bookings/{id}/" + action, id).header(ActorResolver.HEADER, sitter))
+                .andExpect(status().isOk());
+    }
+
+    private ResultActions block(String sitter, LocalDate date) throws Exception {
+        return mvc.perform(put("/api/calendar/unavailable-dates/{date}", date)
+                .header(ActorResolver.HEADER, sitter)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("unavailable", true))));
+    }
+
+    private String requestBooking(String sitter, LocalDate start, LocalDate end) throws Exception {
+        String sitterId = sitter.startsWith("SITTER:") ? sitter.substring("SITTER:".length()) : sitter;
+        String body = json.writeValueAsString(new BookingCreateRequest(sitterId, "Bao", start, end, RATE));
         String response = mvc.perform(post("/api/bookings")
                         .header(ActorResolver.HEADER, OWNER)
                         .contentType(MediaType.APPLICATION_JSON)

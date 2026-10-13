@@ -294,6 +294,19 @@
   }
 
   /* Loader: paw prints walking in, one step at a time */
+  .loader-page {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .loader-inline {
+    display: flex;
+    justify-content: center;
+    padding-block: var(--s-6);
+  }
   .paw-loader {
     display: flex;
     width: calc(6 * 30px);

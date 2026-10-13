@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { demoClock } from '../api/client'
 import { demo } from '../api/mock/mockApi'
 import { useApi } from '../api/useApi'
 import { DAY } from '../api/mock/time'
@@ -61,10 +62,10 @@ export function DemoBar({ user }: { user: AuthUser }) {
         <p className="demo-clock">
           Demo clock: {ahead === 0 ? 'now' : days >= 1 ? `${days} day${days === 1 ? '' : 's'} ahead` : `${Math.round(ahead / 3_600_000)} hours ahead`}
         </p>
-        <button type="button" className="text-button link" onClick={() => demo.advance(DAY)}>
+        <button type="button" className="text-button link" onClick={() => demoClock.advance(DAY)}>
           Skip 24 hours
         </button>
-        <button type="button" className="text-button link" onClick={() => demo.reset()}>
+        <button type="button" className="text-button link" onClick={() => demoClock.reset()}>
           Reset demo data
         </button>
       </div>

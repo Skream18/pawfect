@@ -18,8 +18,8 @@ public class AppConfig {
     }
 
     @Bean
-    Clock clock() {
-        return Clock.system(HongKong.ZONE);
+    DemoClock clock() {
+        return new DemoClock(Clock.system(HongKong.ZONE));
     }
 
     @Bean

@@ -102,7 +102,7 @@ export function ConversationThread({ conversationId, actor, backTo }: Props) {
         </div>
         <div ref={body} className="thread-body" aria-live="polite">
           {error && <p className="error-text">Messages didn’t load. {error.message}</p>}
-          {!messages && !error && <Loader label="Loading messages" />}
+          {!messages && !error && <Loader variant="inline" label="Loading messages" />}
           {messages?.length === 0 && !pending && (
             <p className="dm-start t-small text-stone">
               Say hello to {other}. Ask about your pet’s routine, their home, or anything else before you book.

@@ -132,7 +132,7 @@ export default function SearchPage() {
 
         <section aria-live="polite" aria-busy={!data && !error}>
           {error && <p className="error-text">{error.message}</p>}
-          {!data && !error && <Loader label="Finding sitters near you" />}
+          {!data && !error && <Loader variant="inline" label="Finding sitters near you" />}
           {data && data.length === 0 && !error && (
             <div className="centered-state">
               <h2 className="t-h2">No sitters are free{where}{when}.</h2>

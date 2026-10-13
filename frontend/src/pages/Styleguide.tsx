@@ -245,11 +245,11 @@ export default function Styleguide() {
 
           <div className="grid gap-6 md:grid-cols-2">
             <div className="flex items-center gap-6">
-              <Loader label="Finding sitters near you" />
+              <Loader variant="inline" label="Finding sitters near you" />
               <p className="t-small text-stone">Loading on bone, in kiln</p>
             </div>
             <div className="moss-band flex items-center gap-6 rounded-card p-6">
-              <Loader />
+              <Loader variant="inline" />
               <p className="t-small">On moss, the paws switch to bone</p>
             </div>
           </div>

@@ -54,7 +54,8 @@ export function reset() {
   save()
 }
 
-export const latency = () => new Promise((resolve) => setTimeout(resolve, 250 + Math.random() * 350))
+/** Calls stay asynchronous like real ones, without a simulated network delay. */
+export const latency = () => Promise.resolve()
 
 let messageSeq = 0
 export function systemMessage(bookingId: string, text: string, at = now()): Message {

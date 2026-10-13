@@ -53,7 +53,7 @@ export default function MessagesPage() {
       <div className="inbox" data-open={conversationId ? 'thread' : 'list'}>
         <section className="inbox-list panel" aria-label="Conversations">
           {error && <p className="error-text panel-pad">Conversations didn’t load. {error.message}</p>}
-          {!conversations && !error && <Loader label="Loading conversations" />}
+          {!conversations && !error && <Loader variant="inline" label="Loading conversations" />}
           {conversations?.length === 0 &&
             (actor.role === 'OWNER' ? (
               <div className="inbox-none">

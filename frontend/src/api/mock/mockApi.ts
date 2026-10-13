@@ -337,20 +337,9 @@ export const mockApi: PawfectApi = {
         addPayout(b)
         systemMessage(b.id, `${sitter} checked out. The stay is complete.`)
         break
-      case 'SEND_PHOTO_UPDATE': {
-        const db = getDb()
-        const photo = PHOTO_UPDATES[db.photoCursor++ % PHOTO_UPDATES.length]
-        db.messages.push({
-          id: `msg-photo-${at.toString(36)}`,
-          bookingId: b.id,
-          fromUserId: b.sitterId,
-          kind: 'PHOTO',
-          text: photo.text,
-          media: { name: photo.name, widths: photo.widths, alt: photo.alt },
-          sentAt: iso(at),
-        })
+      case 'SEND_PHOTO_UPDATE':
+        addPhotoUpdate(b.id, b.sitterId)
         break
-      }
       case 'LEAVE_REVIEW':
         b.reviewLeft = true
         getDb().reviews.push({
@@ -643,9 +632,31 @@ export const mockApi: PawfectApi = {
   subscribe,
 }
 
+/** Adds the next sample photo update to a booking's chat. Shared with the HTTP client until §3.4 has a backend. */
+export function addPhotoUpdate(bookingId: string, sitterId: string) {
+  const db = getDb()
+  const photo = PHOTO_UPDATES[db.photoCursor++ % PHOTO_UPDATES.length]
+  const at = now()
+  db.messages.push({
+    id: `msg-photo-${at.toString(36)}`,
+    bookingId,
+    fromUserId: sitterId,
+    kind: 'PHOTO',
+    text: photo.text,
+    media: { name: photo.name, widths: photo.widths, alt: photo.alt },
+    sentAt: iso(at),
+  })
+  save()
+}
+
 /** Temporary demo controls. Only the demo bar and demo panels use these; delete with the mock. */
 export const demo = {
   reset,
+  /** Puts the demo clock back to real time, keeping all the demo data. */
+  resetClock() {
+    getDb().clockOffsetMs = 0
+    save()
+  },
   advance: advanceClock,
   /** Moves the clock forward to the given moment (never backwards). */
   advanceTo: (moment: number) => advanceClock(moment - now()),

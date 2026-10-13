@@ -20,7 +20,7 @@ This repository is the group project's working prototype: a designed website and
 | **Admin screens** | Verification queue and application review: start review, background check, request a revision, approve or reject. |
 | **Java backend** | Spring Boot domain model with state machines for bookings, sitter verification and payments, persisted to a real (Supabase-hosted) Postgres database, 990+ automated tests, and an OpenAPI spec the front end's types are generated from. |
 
-**What's real vs. mock today:** bookings are real — sending a request, accepting/declining, cancelling, starting a payment, and checking in/out all hit the live backend and persist to Postgres (see [SETUP.md](SETUP.md) to run it). Settling a payment (succeeding/failing a charge), messaging, reviews, verification and sign-in are still mocked in the browser. **Not built yet:** a real auth server and real email, and completing real payments. Everything still temporary is labelled as such in the code (see *Swapping in the real backend* below).
+**What's real vs. mock today:** bookings and the sitter's calendar are real. Sending a request, blocked days, accepting/declining, cancelling, paying, and checking in/out all go through the backend and persist to Postgres (see [SETUP.md](SETUP.md) to run it). Payments are simulated and always go through. Booking chat, review text, sitter profiles and search, verification and sign-in are still mocked in the browser. **Not built yet:** a real auth server, real email, and a real payment provider. Everything still temporary is labelled as such in the code (see *Swapping in the real backend* below).
 
 ---
 
@@ -234,5 +234,7 @@ The booking and verification rules live **only in Java**. The front end shows wh
 
 - **Sign-in is mocked.** Accounts, passwords (salted SHA-256) and sessions live in your browser. Codes show in the demo inbox instead of being emailed. Google and Apple sign-in aren't wired up.
 - **Non-booking data isn't permanent.** Mocked features (messaging, reviews, sign-in) keep their data in your browser. Bookings persist to Postgres.
-- **Payments are simulated.** No card or WeChat Pay details are collected, and settling a charge (succeeding/failing it) isn't wired up yet — a paid booking stays "Processing" until that lands.
+- **Payments are simulated.** No card or WeChat Pay details are collected; every charge, refund and payout succeeds straight away (`SimulatedPaymentGateway`).
+- **The demo clock is per backend.** "Skip" moves your browser's clock and your own backend's clock together. Bookings live in the shared database, so skipping can expire or complete bookings your teammates also see.
+- **Search doesn't know about blocked days yet.** Sitter search runs on the mock, so a sitter can appear for dates they've blocked. The request page then tells the owner they aren't available.
 - **Photos.** The sample photos are low resolution, and some need their licences checked before launch. `Samples/pic 4.jpg` carries a stock watermark, so it's excluded from the site.
