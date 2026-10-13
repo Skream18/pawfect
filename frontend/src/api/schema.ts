@@ -14,6 +14,24 @@ export interface paths {
         /** Bookings the requesting user is part of */
         get: operations["listBookings"];
         put?: never;
+        /** Send Booking Request */
+        post: operations["requestBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookings/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Price preview before sending a request */
+        get: operations["quoteBooking"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -31,6 +49,104 @@ export interface paths {
         get: operations["getBooking"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookings/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Respond to Booking Request: accept */
+        post: operations["acceptBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookings/{id}/check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkInBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookings/{id}/check-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkOutBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookings/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Respond to Booking Request: decline */
+        post: operations["declineBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookings/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["payForBooking"];
         delete?: never;
         options?: never;
         head?: never;
@@ -90,6 +206,24 @@ export interface components {
         };
         /** @enum {string} */
         BookingAction: "ACCEPT" | "DECLINE" | "PAY" | "CHECK_IN" | "CHECK_OUT" | "CANCEL" | "SEND_MESSAGE" | "SEND_PHOTO_UPDATE" | "LEAVE_REVIEW";
+        BookingActionRequest: {
+            method?: components["schemas"]["PaymentMethod"];
+        };
+        BookingCreateRequest: {
+            /** Format: date */
+            endDate: string;
+            pets: string;
+            sitterId: string;
+            /** Format: date */
+            startDate: string;
+        };
+        BookingQuoteView: {
+            /** Format: int64 */
+            nights: number;
+            serviceFee: components["schemas"]["Money"];
+            subtotal: components["schemas"]["Money"];
+            total: components["schemas"]["Money"];
+        };
         /** @enum {string} */
         BookingStatus: "PENDING" | "CONFIRMED" | "IN_PROGRESS" | "COMPLETED" | "DECLINED" | "EXPIRED" | "CANCELLED";
         BookingView: {
@@ -195,6 +329,9 @@ export type BackgroundCheckMethod = components['schemas']['BackgroundCheckMethod
 export type BackgroundCheckStatus = components['schemas']['BackgroundCheckStatus'];
 export type BackgroundCheckView = components['schemas']['BackgroundCheckView'];
 export type BookingAction = components['schemas']['BookingAction'];
+export type BookingActionRequest = components['schemas']['BookingActionRequest'];
+export type BookingCreateRequest = components['schemas']['BookingCreateRequest'];
+export type BookingQuoteView = components['schemas']['BookingQuoteView'];
 export type BookingStatus = components['schemas']['BookingStatus'];
 export type BookingView = components['schemas']['BookingView'];
 export type CancellationReason = components['schemas']['CancellationReason'];
@@ -234,6 +371,57 @@ export interface operations {
             };
         };
     };
+    requestBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later. */
+                "X-Pawfect-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookingView"];
+                };
+            };
+        };
+    };
+    quoteBooking: {
+        parameters: {
+            query: {
+                sitterId: string;
+                startDate: string;
+                endDate: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookingQuoteView"];
+                };
+            };
+        };
+    };
     getBooking: {
         parameters: {
             query?: never;
@@ -247,6 +435,154 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookingView"];
+                };
+            };
+        };
+    };
+    acceptBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookingView"];
+                };
+            };
+        };
+    };
+    cancelBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookingView"];
+                };
+            };
+        };
+    };
+    checkInBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookingView"];
+                };
+            };
+        };
+    };
+    checkOutBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookingView"];
+                };
+            };
+        };
+    };
+    declineBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookingView"];
+                };
+            };
+        };
+    };
+    payForBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingActionRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

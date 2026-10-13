@@ -28,6 +28,24 @@ public final class Transaction {
         this.updatedAt = now;
     }
 
+    private Transaction(String id, TransactionKind kind, PaymentMethod method, Money amount, Instant createdAt,
+                        Instant updatedAt, TransactionStatus status, FailureReason failureReason) {
+        this.id = Objects.requireNonNull(id);
+        this.kind = Objects.requireNonNull(kind);
+        this.method = method;
+        this.amount = Objects.requireNonNull(amount);
+        this.createdAt = Objects.requireNonNull(createdAt);
+        this.updatedAt = Objects.requireNonNull(updatedAt);
+        this.status = Objects.requireNonNull(status);
+        this.failureReason = failureReason;
+    }
+
+    /** Rebuilds a transaction from storage, bypassing the guarded status transitions. For persistence mappers only. */
+    public static Transaction reconstitute(String id, TransactionKind kind, PaymentMethod method, Money amount,
+            Instant createdAt, Instant updatedAt, TransactionStatus status, FailureReason failureReason) {
+        return new Transaction(id, kind, method, amount, createdAt, updatedAt, status, failureReason);
+    }
+
     public static Transaction charge(PaymentMethod method, Money amount, Instant now) {
         return new Transaction(TransactionKind.BOOKING_CHARGE, Objects.requireNonNull(method), amount, now);
     }

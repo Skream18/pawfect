@@ -47,6 +47,17 @@ public class DemoData implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         Instant now = clock.instant();
         LocalDate today = LocalDate.now(clock.withZone(HongKong.ZONE));
+
+        // Bookings persist in Supabase across restarts; the verification repository is still in-memory and
+        // re-seeds every time regardless. Re-running this against the same fixed ids would hit unique-key
+        // conflicts, so only seed bookings the first time the table is empty.
+        if (bookings.findAll().isEmpty()) {
+            seedBookings(now, today);
+        }
+        seedApplications(now);
+    }
+
+    private void seedBookings(Instant now, LocalDate today) {
         Actor mei = Actor.owner("mei");
         Actor wing = Actor.sitter("wing");
         Money rate = Money.hkd(22_000);
@@ -64,6 +75,7 @@ public class DemoData implements ApplicationRunner {
                 today.plusDays(30), today.plusDays(33), rate, pricing, now.minus(Duration.ofDays(1))));
         bookingService.accept(paid, wing, now.minus(Duration.ofHours(20)));
         settle(paid.pay(Actor.owner("ada"), PaymentMethod.WECHAT_PAY, now.minus(Duration.ofHours(19))), now);
+        bookings.save(paid);
 
         Instant pastStart = HongKong.startOf(today.minusDays(1));
         Booking stay = bookings.save(Booking.request("bk-in-progress", "mei", "wing", "Mochi",
@@ -71,6 +83,7 @@ public class DemoData implements ApplicationRunner {
         bookingService.accept(stay, wing, pastStart.minus(Duration.ofDays(5)).plus(Duration.ofHours(2)));
         settle(stay.pay(mei, PaymentMethod.CARD, pastStart.minus(Duration.ofDays(4))), pastStart);
         stay.checkIn(wing, pastStart.plus(Duration.ofHours(9)));
+        bookings.save(stay);
 
         Instant oldStart = HongKong.startOf(today.minusDays(20));
         Booking done = bookings.save(Booking.request("bk-completed", "mei", "daniel", "Bao",
@@ -80,11 +93,15 @@ public class DemoData implements ApplicationRunner {
         settle(done.pay(mei, PaymentMethod.CARD, oldStart.minus(Duration.ofDays(5))), oldStart);
         done.checkIn(daniel, oldStart.plus(Duration.ofHours(8)));
         done.checkOut(daniel, HongKong.startOf(today.minusDays(17)).plus(Duration.ofHours(10)));
+        bookings.save(done);
 
         Booking expired = bookings.save(Booking.request("bk-expired", "kit", "daniel", "Luna",
                 today.plusDays(5), today.plusDays(7), Money.hkd(18_000), pricing, now.minus(Duration.ofDays(2))));
         expired.applyTimeouts(now);
+        bookings.save(expired);
+    }
 
+    private void seedApplications(Instant now) {
         applications.save(VerificationApplication.submit("va-submitted", "ivy",
                 List.of("hkid-ivy.pdf", "address-ivy.pdf"), now.minus(Duration.ofHours(6))));
 

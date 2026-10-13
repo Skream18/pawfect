@@ -42,12 +42,15 @@ public class BookingService {
     }
 
     public List<Booking> visibleTo(Actor actor) {
-        return repository.findAll().stream()
-                .filter(b -> switch (actor.role()) {
-                    case OWNER -> b.ownerId().equals(actor.userId());
-                    case SITTER -> b.sitterId().equals(actor.userId());
-                    case ADMIN -> true;
-                })
-                .toList();
+        return repository.findAll().stream().filter(b -> visibleTo(b, actor)).toList();
+    }
+
+    /** Whether {@code actor} is a party to (or admin over) this booking. Compares by id, not object identity. */
+    public boolean visibleTo(Booking booking, Actor actor) {
+        return switch (actor.role()) {
+            case OWNER -> booking.ownerId().equals(actor.userId());
+            case SITTER -> booking.sitterId().equals(actor.userId());
+            case ADMIN -> true;
+        };
     }
 }
