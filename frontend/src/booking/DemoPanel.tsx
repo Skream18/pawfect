@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { api, clock, type Actor } from '../api/client'
+import { api, clock, demoClock, type Actor } from '../api/client'
 import { bookingActionLabel } from '../api/labels'
-import { demo } from '../api/mock/mockApi'
-import { DAY } from '../api/mock/time'
+import { DAY, addDays } from '../api/mock/time'
 import type { BookingAction, BookingView } from '../api/types'
 import { useApi } from '../api/useApi'
+
+const stayStart = (b: BookingView) => Date.parse(`${b.startDate}T09:00:00+08:00`)
+const dayAfterStay = (b: BookingView) => Date.parse(`${addDays(b.endDate, 1)}T00:00:00+08:00`) + DAY + 60_000
 
 // TEMPORARY: lets one person drive the other side of a booking in the demo. Delete with the mock server.
 export function DemoPanel({ booking, actor, otherName }: { booking: BookingView; actor: Actor; otherName: string }) {
@@ -44,16 +46,16 @@ export function DemoPanel({ booking, actor, otherName }: { booking: BookingView;
       )}
       {!ended && (
         <div className="demo-panel-actions t-small">
-          <button type="button" className="text-button link" onClick={() => demo.advance(DAY)}>
+          <button type="button" className="text-button link" onClick={() => demoClock.advance(DAY)}>
             Skip 24 hours
           </button>
           {beforeStay && (
-            <button type="button" className="text-button link" onClick={() => demo.advanceTo(demo.stayStartOf(booking.id))}>
+            <button type="button" className="text-button link" onClick={() => demoClock.advanceTo(stayStart(booking))}>
               Skip to the first day of the stay
             </button>
           )}
           {booking.status === 'IN_PROGRESS' && (
-            <button type="button" className="text-button link" onClick={() => demo.advanceTo(demo.stayEndOf(booking.id))}>
+            <button type="button" className="text-button link" onClick={() => demoClock.advanceTo(dayAfterStay(booking))}>
               Skip to a day after the stay
             </button>
           )}

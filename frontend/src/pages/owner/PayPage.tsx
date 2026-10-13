@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, clock } from '../../api/client'
 import { failureReasonLabel } from '../../api/labels'
-import { demo } from '../../api/mock/mockApi'
 import type { PaymentMethod } from '../../api/types'
 import { useApi } from '../../api/useApi'
 import { useActor } from '../../app/useActor'
@@ -17,14 +16,13 @@ const METHODS: { id: PaymentMethod; label: string; detail: string }[] = [
   { id: 'WECHAT_PAY', label: 'WeChat Pay', detail: 'Confirm the payment in WeChat' },
 ]
 
-/** Pay for booking (§3.6.1 to §3.6.3). A mock: nothing is collected, charged or sent anywhere. */
+/** Pay for booking (§3.6.1 to §3.6.3). Simulated: nothing is collected, and every payment goes through. */
 export default function PayPage() {
   const { id = '' } = useParams()
   const actor = useActor()
   const people = usePeople()
   const { data: b, error } = useApi(() => api.getBooking(actor, id), [id, actor.userId])
   const [method, setMethod] = useState<PaymentMethod>('CARD')
-  const [outcome, setOutcome] = useState(demo.paymentOutcome())
   const [paying, setPaying] = useState(false)
   const [result, setResult] = useState<'PAID' | 'FAILED' | null>(null)
   const [payError, setPayError] = useState<string | null>(null)
@@ -92,7 +90,6 @@ export default function PayPage() {
     setPaying(true)
     setPayError(null)
     try {
-      demo.setPaymentOutcome(outcome)
       const next = await api.bookingAction(actor, id, 'PAY', { method })
       setResult(next.paymentSummary === 'PAID' ? 'PAID' : 'FAILED')
     } catch (err) {
@@ -156,18 +153,6 @@ export default function PayPage() {
             ? 'Card details go into our payment provider’s secure form, which appears here in the live app. This demo doesn’t collect them.'
             : 'In the live app, WeChat asks you to confirm the payment. This demo doesn’t contact WeChat.'}
         </p>
-      </fieldset>
-
-      <fieldset className="demo-panel">
-        <legend className="t-small">
-          <span className="demo-tag">Demo</span> What should happen when you pay?
-        </legend>
-        <label className="choice-inline t-small">
-          <input type="radio" name="outcome" checked={outcome === 'SUCCEED'} onChange={() => setOutcome('SUCCEED')} /> The payment goes through
-        </label>
-        <label className="choice-inline t-small">
-          <input type="radio" name="outcome" checked={outcome === 'INSUFFICIENT_FUNDS'} onChange={() => setOutcome('INSUFFICIENT_FUNDS')} /> Insufficient funds
-        </label>
       </fieldset>
 
       {payError && <p className="error-text">{payError}</p>}

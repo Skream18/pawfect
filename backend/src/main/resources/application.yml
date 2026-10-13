@@ -1,6 +1,28 @@
 spring:
   application:
     name: pawfect
+  datasource:
+    url: ${SUPABASE_DB_URL}
+    username: ${SUPABASE_DB_USER}
+    password: ${SUPABASE_DB_PASSWORD}
+    # The database is a long round trip away: keep idle connections warm in the background instead of
+    # checking each one before use (see BackendApplication).
+    hikari:
+      minimum-idle: 4
+      maximum-pool-size: 8
+      keepalive-time: 60000
+      max-lifetime: 600000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+        default_batch_fetch_size: 50
 
 pawfect:
   pricing:

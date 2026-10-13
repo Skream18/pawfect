@@ -73,10 +73,48 @@ public final class Booking {
         this.replyDeadline = earlier(sentAt.plus(REPLY_WINDOW), stayStart());
     }
 
+    /** For {@link #reconstitute}: stored values go straight onto the fields, no recomputation or validation. */
+    private Booking(String id, String ownerId, String sitterId, String pets, LocalDate startDate, LocalDate endDate,
+                    Money nightlyRate, Money subtotal, Money serviceFee, Instant sentAt, Instant replyDeadline) {
+        this.id = Objects.requireNonNull(id);
+        this.ownerId = Objects.requireNonNull(ownerId);
+        this.sitterId = Objects.requireNonNull(sitterId);
+        this.pets = Objects.requireNonNull(pets);
+        this.startDate = Objects.requireNonNull(startDate);
+        this.endDate = Objects.requireNonNull(endDate);
+        this.nightlyRate = Objects.requireNonNull(nightlyRate);
+        this.subtotal = Objects.requireNonNull(subtotal);
+        this.serviceFee = Objects.requireNonNull(serviceFee);
+        this.sentAt = Objects.requireNonNull(sentAt);
+        this.replyDeadline = Objects.requireNonNull(replyDeadline);
+    }
+
     /** Send Booking Request (report §3.3.2): the owner asks the sitter; the booking starts as Pending. */
     public static Booking request(String id, String ownerId, String sitterId, String pets, LocalDate startDate,
                                   LocalDate endDate, Money nightlyRate, PricingPolicy pricing, Instant now) {
         return new Booking(id, ownerId, sitterId, pets, startDate, endDate, nightlyRate, pricing, now);
+    }
+
+    /** Rebuilds a booking exactly as stored, bypassing guarded transitions. For persistence mappers only. */
+    @SuppressWarnings("java:S107")
+    public static Booking reconstitute(String id, String ownerId, String sitterId, String pets, LocalDate startDate,
+            LocalDate endDate, Money nightlyRate, Money subtotal, Money serviceFee, Instant sentAt,
+            Instant replyDeadline, BookingStatus status, Instant confirmedAt, Instant paymentDeadline,
+            DeclineReason declineReason, CancellationReason cancellationReason, Instant checkedInAt,
+            Instant completedAt, boolean completedAutomatically, boolean reviewLeft, List<Transaction> transactions) {
+        Booking booking = new Booking(id, ownerId, sitterId, pets, startDate, endDate, nightlyRate, subtotal,
+                serviceFee, sentAt, replyDeadline);
+        booking.state = BookingStates.of(status);
+        booking.confirmedAt = confirmedAt;
+        booking.paymentDeadline = paymentDeadline;
+        booking.declineReason = declineReason;
+        booking.cancellationReason = cancellationReason;
+        booking.checkedInAt = checkedInAt;
+        booking.completedAt = completedAt;
+        booking.completedAutomatically = completedAutomatically;
+        booking.reviewLeft = reviewLeft;
+        booking.transactions.addAll(transactions);
+        return booking;
     }
 
     // --- What may happen next ------------------------------------------------------------------------------

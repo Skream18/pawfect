@@ -39,6 +39,93 @@
         },
         "summary" : "Bookings the requesting user is part of",
         "tags" : [ "booking-controller" ]
+      },
+      "post" : {
+        "operationId" : "requestBooking",
+        "parameters" : [ {
+          "description" : "Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later.",
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BookingCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Send Booking Request",
+        "tags" : [ "booking-controller" ]
+      }
+    },
+    "/api/bookings/quote" : {
+      "get" : {
+        "operationId" : "quoteBooking",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "sitterId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "startDate",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "endDate",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "nightlyRateMinor",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingQuoteView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Price preview before sending a request; 409 if the sitter isn't free",
+        "tags" : [ "booking-controller" ]
       }
     },
     "/api/bookings/{id}" : {
@@ -73,6 +160,376 @@
           }
         },
         "tags" : [ "booking-controller" ]
+      }
+    },
+    "/api/bookings/{id}/accept" : {
+      "post" : {
+        "operationId" : "acceptBooking",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Respond to Booking Request: accept",
+        "tags" : [ "booking-controller" ]
+      }
+    },
+    "/api/bookings/{id}/cancel" : {
+      "post" : {
+        "operationId" : "cancelBooking",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "booking-controller" ]
+      }
+    },
+    "/api/bookings/{id}/check-in" : {
+      "post" : {
+        "operationId" : "checkInBooking",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "booking-controller" ]
+      }
+    },
+    "/api/bookings/{id}/check-out" : {
+      "post" : {
+        "operationId" : "checkOutBooking",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "booking-controller" ]
+      }
+    },
+    "/api/bookings/{id}/decline" : {
+      "post" : {
+        "operationId" : "declineBooking",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Respond to Booking Request: decline",
+        "tags" : [ "booking-controller" ]
+      }
+    },
+    "/api/bookings/{id}/pay" : {
+      "post" : {
+        "operationId" : "payForBooking",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BookingActionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Pay for booking; settles straight away until a real provider is integrated",
+        "tags" : [ "booking-controller" ]
+      }
+    },
+    "/api/bookings/{id}/review" : {
+      "post" : {
+        "operationId" : "markBookingReviewed",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Records that the owner left a review; the review itself is stored by §3.5",
+        "tags" : [ "booking-controller" ]
+      }
+    },
+    "/api/calendar/unavailable-dates" : {
+      "get" : {
+        "operationId" : "listUnavailableDates",
+        "parameters" : [ {
+          "description" : "Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later.",
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string",
+                    "format" : "date"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      }
+    },
+    "/api/calendar/unavailable-dates/{date}" : {
+      "put" : {
+        "operationId" : "setDateUnavailable",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later.",
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UnavailableDateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string",
+                    "format" : "date"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Blocks or frees one night; returns every blocked day",
+        "tags" : [ "calendar-controller" ]
+      }
+    },
+    "/api/demo/clock" : {
+      "get" : {
+        "operationId" : "getDemoClock",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DemoClockView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "demo-clock-controller" ]
+      },
+      "put" : {
+        "operationId" : "setDemoClock",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DemoClockView"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DemoClockView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "demo-clock-controller" ]
       }
     },
     "/api/transactions" : {
@@ -175,6 +632,57 @@
         "type" : "string",
         "enum" : [ "ACCEPT", "DECLINE", "PAY", "CHECK_IN", "CHECK_OUT", "CANCEL", "SEND_MESSAGE", "SEND_PHOTO_UPDATE", "LEAVE_REVIEW" ]
       },
+      "BookingActionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "method" : {
+            "$ref" : "#/components/schemas/PaymentMethod"
+          }
+        }
+      },
+      "BookingCreateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "nightlyRate" : {
+            "$ref" : "#/components/schemas/Money",
+            "description" : "The sitter's rate from their profile. Temporary: moves server-side with sitter profiles."
+          },
+          "pets" : {
+            "type" : "string"
+          },
+          "sitterId" : {
+            "type" : "string"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "endDate", "nightlyRate", "pets", "sitterId", "startDate" ]
+      },
+      "BookingQuoteView" : {
+        "type" : "object",
+        "properties" : {
+          "nights" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "serviceFee" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "subtotal" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/Money"
+          }
+        },
+        "required" : [ "nights", "serviceFee", "subtotal", "total" ]
+      },
       "BookingStatus" : {
         "type" : "string",
         "enum" : [ "PENDING", "CONFIRMED", "IN_PROGRESS", "COMPLETED", "DECLINED", "EXPIRED", "CANCELLED" ]
@@ -266,6 +774,17 @@
         "type" : "string",
         "enum" : [ "SITTER_DECLINED", "DATES_UNAVAILABLE" ]
       },
+      "DemoClockView" : {
+        "type" : "object",
+        "properties" : {
+          "offsetMs" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "How far ahead of real time, in ms"
+          }
+        },
+        "required" : [ "offsetMs" ]
+      },
       "FailureReason" : {
         "type" : "string",
         "enum" : [ "INSUFFICIENT_FUNDS", "CARD_DECLINED", "PROVIDER_UNAVAILABLE" ]
@@ -336,6 +855,15 @@
           }
         },
         "required" : [ "amount", "bookingId", "createdAt", "id", "kind", "status", "updatedAt" ]
+      },
+      "UnavailableDateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "unavailable" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "unavailable" ]
       },
       "VerificationAction" : {
         "type" : "string",

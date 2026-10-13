@@ -1,4 +1,5 @@
 import type { Actor } from './errors'
+import { httpApi } from './http/httpApi'
 import { mockApi, mockClock } from './mock/mockApi'
 import type {
   ApplicationActionInput,
@@ -87,7 +88,13 @@ export interface PawfectApi {
   subscribe(listener: () => void): () => void
 }
 
-export const api: PawfectApi = mockApi
+/**
+ * Bookings, the sitter's calendar and transactions use the real backend; everything else (sitter search and
+ * profiles, verification, direct messages) is still someone else's backend to build and stays on the mock.
+ */
+export const api: PawfectApi = { ...mockApi, ...httpApi }
 
-/** The server's idea of "now", for deadlines and countdowns. The demo clock can be moved forward. */
+export { demoClock } from './http/httpApi'
+
+/** The server's idea of "now", for deadlines and countdowns. The demo clock moves it, in the browser and backend alike. */
 export const clock = { now: (): number => mockClock.now() }

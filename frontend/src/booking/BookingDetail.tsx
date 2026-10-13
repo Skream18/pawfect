@@ -52,18 +52,17 @@ function StatusNote({ b, isOwner, owner, sitter }: { b: BookingView; isOwner: bo
 
   switch (b.status) {
     case 'PENDING':
+      if (isOwner) {
+        return (
+          <div className="note note-pending">
+            <p className="t-body">Waiting for {sitter} to reply. You can message them while you wait.</p>
+          </div>
+        )
+      }
       return (
         <div className="note note-pending">
-          <p className="t-body">
-            {isOwner
-              ? `${sitter} has until ${moment(b.replyDeadline)} (${relative(b.replyDeadline, now)}) to reply.`
-              : `Reply by ${moment(b.replyDeadline)} (${relative(b.replyDeadline, now)}).`}
-          </p>
-          <p className="t-small text-stone">
-            {isOwner
-              ? 'If they don’t, the request expires and you can ask someone else. You won’t be charged unless they accept.'
-              : 'If you don’t reply, the request expires and the dates stay free.'}
-          </p>
+          <p className="t-body">Reply by {moment(b.replyDeadline)} ({relative(b.replyDeadline, now)}).</p>
+          <p className="t-small text-stone">If you don’t reply, the request expires and the dates stay free.</p>
         </div>
       )
     case 'CONFIRMED':

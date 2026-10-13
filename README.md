@@ -4,6 +4,8 @@ Pawfect is a pet-sitting platform for Hong Kong. Pet owners find a sitter who ha
 
 This repository is the group project's working prototype: a designed website and app front end, plus a Java domain model for the booking, verification and payment rules described in `Pawfect-Group-Project-Report.pdf` (sections 2.4 and 3).
 
+**Fastest way to run the whole app (frontend + real backend) with one command: see [SETUP.md](SETUP.md).**
+
 ---
 
 ## What's been built so far
@@ -16,9 +18,9 @@ This repository is the group project's working prototype: a designed website and
 | **Pet-owner screens** | Search sitters, sitter profile, send a booking request, booking timeline, chat, pay for a booking, leave a review, a dashboard of all bookings, and direct messages with sitters. |
 | **Sitter screens** | Profile, verification application (documents), requests dashboard with accept/decline, booking detail with check-in/out and photo updates, direct messages with owners, calendar and earnings. |
 | **Admin screens** | Verification queue and application review: start review, background check, request a revision, approve or reject. |
-| **Java backend** | Spring Boot domain model with state machines for bookings, sitter verification and payments, 991 automated tests, and an OpenAPI spec the front end's types are generated from. |
+| **Java backend** | Spring Boot domain model with state machines for bookings, sitter verification and payments, persisted to a real (Supabase-hosted) Postgres database, 990+ automated tests, and an OpenAPI spec the front end's types are generated from. |
 
-**Not built yet:** a real auth server and real email, a database, and real payments. Sign-up and log-in screens exist, but run on a mock. The app screens run on **mock data in the browser**, with no backend needed. Everything that's temporary is labelled as such in the code (see *Swapping in the real backend* below).
+**What's real vs. mock today:** bookings and the sitter's calendar are real. Sending a request, blocked days, accepting/declining, cancelling, paying, and checking in/out all go through the backend and persist to Postgres (see [SETUP.md](SETUP.md) to run it). Payments are simulated and always go through. Booking chat, review text, sitter profiles and search, verification and sign-in are still mocked in the browser. **Not built yet:** a real auth server, real email, and a real payment provider. Everything still temporary is labelled as such in the code (see *Swapping in the real backend* below).
 
 ---
 
@@ -29,7 +31,7 @@ This repository is the group project's working prototype: a designed website and
 | Tool | Needed for | Version |
 | --- | --- | --- |
 | [Node.js](https://nodejs.org) (includes npm) | The website and app (required) | 20.19 or newer, or 22.12 or newer |
-| [Java JDK](https://adoptium.net) | The backend (optional) | 25 |
+| [Java JDK](https://adoptium.net) | The backend, if not using Docker (optional — see [SETUP.md](SETUP.md)) | 25 |
 | Git | Getting the code | any |
 
 Check what you have:
@@ -64,13 +66,15 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:5173** in your browser. That's all you need: the app runs on mock data, so the backend doesn't have to be running.
+Open **http://localhost:5173** in your browser. Most of the app runs on mock data and needs no backend — but booking screens (send a request, accept/decline, pay, check in/out) now call the real Java backend, so they need step 4 running too.
 
 To stop it, press `Ctrl + C` in the terminal.
 
-### 4. (Optional) Start the Java backend
+### 4. Start the Java backend
 
-In a second terminal:
+**Fastest way:** [SETUP.md](SETUP.md) — one command (`./run.sh`) starts both the frontend and a Dockerized backend together, pointed at the team's Supabase database.
+
+To run the backend on its own instead, it needs a Postgres database (the team uses a shared Supabase project — ask a teammate for the connection details) configured in `backend/.env` (copy `backend/.env.example` first), then in a second terminal:
 
 ```bash
 cd pawfect/backend
@@ -94,7 +98,7 @@ The API runs on **http://localhost:8080**. The first run downloads Maven and the
 curl -H "X-Pawfect-Actor: SITTER:wing" http://localhost:5173/api/bookings
 ```
 
-`X-Pawfect-Actor` is a temporary stand-in for sign-in: `ROLE:userId`, where the role is `OWNER`, `SITTER` or `ADMIN`.
+`X-Pawfect-Actor` is a temporary stand-in for sign-in: `ROLE:userId`, where the role is `OWNER`, `SITTER` or `ADMIN`. (A teammate is replacing it with real JWT/OAuth2 auth separately.)
 
 ---
 
@@ -229,6 +233,8 @@ The booking and verification rules live **only in Java**. The front end shows wh
 ## Known limitations
 
 - **Sign-in is mocked.** Accounts, passwords (salted SHA-256) and sessions live in your browser. Codes show in the demo inbox instead of being emailed. Google and Apple sign-in aren't wired up.
-- **Data isn't permanent.** The mock keeps it in your browser, and the backend keeps it in memory until it restarts.
-- **Payments are simulated.** No card or WeChat Pay details are collected.
+- **Non-booking data isn't permanent.** Mocked features (messaging, reviews, sign-in) keep their data in your browser. Bookings persist to Postgres.
+- **Payments are simulated.** No card or WeChat Pay details are collected; every charge, refund and payout succeeds straight away (`SimulatedPaymentGateway`).
+- **The demo clock is per backend.** "Skip" moves your browser's clock and your own backend's clock together. Bookings live in the shared database, so skipping can expire or complete bookings your teammates also see.
+- **Search doesn't know about blocked days yet.** Sitter search runs on the mock, so a sitter can appear for dates they've blocked. The request page then tells the owner they aren't available.
 - **Photos.** The sample photos are low resolution, and some need their licences checked before launch. `Samples/pic 4.jpg` carries a stock watermark, so it's excluded from the site.
