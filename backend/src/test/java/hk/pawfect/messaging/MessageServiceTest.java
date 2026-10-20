@@ -1,0 +1,289 @@
+package hk.pawfect.messaging;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+
+import hk.pawfect.booking.Booking;
+import hk.pawfect.booking.BookingAction;
+import hk.pawfect.booking.BookingNotFoundException;
+import hk.pawfect.booking.BookingService;
+import hk.pawfect.messaging.persistence.ChatMessage;
+import hk.pawfect.payment.PaymentMethod;
+import hk.pawfect.shared.Actor;
+import hk.pawfect.shared.HongKong;
+import hk.pawfect.shared.Money;
+
+/**
+ * Unit-level tests of MessageService (Send Text Message, View Chat History), run against the in-memory H2 database
+ * from application-test.yml. Each test makes its own sitter, so tests can't see each other's bookings.
+ *
+ * Test-case ids (TC-MSG-xx) are for the report's test table.
+ */
+@SpringBootTest
+@ActiveProfiles("test")
+class MessageServiceTest {
+
+    // The real services, wired by Spring (not mocks), so these tests also prove the pieces fit together.
+    @Autowired
+    private MessageService messages;
+
+    @Autowired
+    private BookingService bookings;
+
+    // Fixed people. Mei is the owner in every test; each test gets a fresh sitter.
+    private static final Actor OWNER = Actor.owner("mei");
+    private static final Money RATE = Money.hkd(45_000);
+
+    // ---- Sending: who may send, and when -----------------------------------------------------------------
+
+    // TC-MSG-01: the owner can write on a request the sitter hasn't answered yet (report 3.4.1 precondition: "pending").
+    @Test
+    void ownerCanSendWhileBookingIsPending() {
+        Actor sitter = newSitter();
+        Booking booking = newBooking(sitter);
+
+        ChatMessage sent = messages.sendText(OWNER, booking.id(), "Hi, do you take cats?", Instant.now());
+
+        assertEquals("Hi, do you take cats?", sent.getText());
+        assertEquals(MessageKind.TEXT, sent.getKind());
+        assertEquals("mei", sent.getFromUserId());
+        assertEquals(booking.id(), sent.getBookingId());
+    }
+
+    // TC-MSG-02: the sitter can reply while the booking is confirmed.
+    @Test
+    void sitterCanReplyWhileBookingIsConfirmed() {
+        Actor sitter = newSitter();
+        Booking booking = newBooking(sitter);
+        bookings.act(booking.id(), sitter, BookingAction.ACCEPT, null, Instant.now());
+
+        ChatMessage sent = messages.sendText(sitter, booking.id(), "Of course!", Instant.now());
+
+        assertEquals(sitter.userId(), sent.getFromUserId());
+    }
+
+    // TC-MSG-03: chat stays open during the stay itself (booking in progress).
+    @Test
+    void canSendWhileBookingIsInProgress() {
+        Actor sitter = newSitter();
+        Booking booking = inProgress(sitter);
+
+        ChatMessage sent = messages.sendText(sitter, booking.id(), "Bao is eating well", Instant.now());
+
+        assertEquals("Bao is eating well", sent.getText());
+    }
+
+    // TC-MSG-04: after the owner cancels, nobody can send any more, but the message is a clear 409-style error.
+    @Test
+    void chatIsReadOnlyAfterCancellation() {
+        Actor sitter = newSitter();
+        Booking booking = newBooking(sitter);
+        messages.sendText(OWNER, booking.id(), "Hello", Instant.now());
+        bookings.act(booking.id(), OWNER, BookingAction.CANCEL, null, Instant.now());
+
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> messages.sendText(OWNER, booking.id(), "Are you there?", Instant.now()));
+        assertEquals("Messages are read-only now that this booking has ended.", error.getMessage());
+        // The old message can still be read.
+        assertEquals(1, messages.history(OWNER, booking.id()).size());
+    }
+
+    // TC-MSG-05: a declined booking is also read-only.
+    @Test
+    void chatIsReadOnlyAfterDecline() {
+        Actor sitter = newSitter();
+        Booking booking = newBooking(sitter);
+        bookings.act(booking.id(), sitter, BookingAction.DECLINE, null, Instant.now());
+
+        assertThrows(IllegalStateException.class,
+                () -> messages.sendText(sitter, booking.id(), "Sorry", Instant.now()));
+    }
+
+    // TC-MSG-06: a completed booking is read-only too (the owner then leaves a review instead).
+    @Test
+    void chatIsReadOnlyAfterCompletion() {
+        Actor sitter = newSitter();
+        Booking booking = completed(sitter);
+
+        assertThrows(IllegalStateException.class,
+                () -> messages.sendText(OWNER, booking.id(), "Thanks!", Instant.now()));
+    }
+
+    // ---- Sending: who may NOT send -----------------------------------------------------------------------
+
+    // TC-MSG-07: an owner who isn't part of the booking gets "not found" (privacy: don't reveal it exists).
+    @Test
+    void anotherOwnerCannotSend() {
+        Booking booking = newBooking(newSitter());
+
+        assertThrows(BookingNotFoundException.class,
+                () -> messages.sendText(Actor.owner("kit"), booking.id(), "Hi", Instant.now()));
+    }
+
+    // TC-MSG-08: same for a sitter who isn't the booking's sitter.
+    @Test
+    void anotherSitterCannotSend() {
+        Booking booking = newBooking(newSitter());
+
+        assertThrows(BookingNotFoundException.class,
+                () -> messages.sendText(newSitter(), booking.id(), "Hi", Instant.now()));
+    }
+
+    // TC-MSG-09: admins can see bookings but are not part of the chat, so they can't write into it.
+    @Test
+    void adminCannotSend() {
+        Booking booking = newBooking(newSitter());
+
+        assertThrows(BookingNotFoundException.class,
+                () -> messages.sendText(Actor.admin("sam"), booking.id(), "Hi", Instant.now()));
+    }
+
+    // TC-MSG-10: a booking id that doesn't exist.
+    @Test
+    void unknownBookingIsNotFound() {
+        assertThrows(BookingNotFoundException.class,
+                () -> messages.sendText(OWNER, "no-such-booking", "Hi", Instant.now()));
+    }
+
+    // ---- Sending: what the text must look like -----------------------------------------------------------
+
+    // TC-MSG-11: empty, spaces-only and missing text are refused, and nothing is stored.
+    @Test
+    void blankTextIsRefused() {
+        Booking booking = newBooking(newSitter());
+
+        for (String bad : new String[] {null, "", "   ", "\n\t"}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> messages.sendText(OWNER, booking.id(), bad, Instant.now()));
+        }
+        assertTrue(messages.history(OWNER, booking.id()).isEmpty());
+    }
+
+    // TC-MSG-12: boundary test: exactly 2000 characters is accepted, 2001 is refused.
+    @Test
+    void textLengthBoundaryIs2000Characters() {
+        Booking booking = newBooking(newSitter());
+
+        ChatMessage ok = messages.sendText(OWNER, booking.id(), "a".repeat(2000), Instant.now());
+        assertEquals(2000, ok.getText().length());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> messages.sendText(OWNER, booking.id(), "a".repeat(2001), Instant.now()));
+    }
+
+    // TC-MSG-13: spaces around the text are trimmed before saving.
+    @Test
+    void textIsTrimmed() {
+        Booking booking = newBooking(newSitter());
+
+        ChatMessage sent = messages.sendText(OWNER, booking.id(), "   hello   ", Instant.now());
+
+        assertEquals("hello", sent.getText());
+    }
+
+    // ---- History -----------------------------------------------------------------------------------------
+
+    // TC-MSG-14: a booking nobody has written in has an empty history (the screen shows its "empty chat" prompt).
+    @Test
+    void historyOfNewBookingIsEmpty() {
+        Booking booking = newBooking(newSitter());
+
+        assertTrue(messages.history(OWNER, booking.id()).isEmpty());
+    }
+
+    // TC-MSG-15: history is oldest first, whatever order the messages were saved in.
+    @Test
+    void historyIsOldestFirst() {
+        Actor sitter = newSitter();
+        Booking booking = newBooking(sitter);
+        Instant base = Instant.now();
+
+        // Saved newest first on purpose, to prove the ordering comes from sentAt and not from insertion order.
+        messages.sendText(OWNER, booking.id(), "third", base.plus(Duration.ofMinutes(2)));
+        messages.sendText(OWNER, booking.id(), "first", base);
+        messages.sendText(OWNER, booking.id(), "second", base.plus(Duration.ofMinutes(1)));
+
+        List<String> texts = messages.history(OWNER, booking.id()).stream().map(ChatMessage::getText).toList();
+        assertEquals(List.of("first", "second", "third"), texts);
+    }
+
+    // TC-MSG-16: both parties see the same conversation.
+    @Test
+    void ownerAndSitterSeeTheSameHistory() {
+        Actor sitter = newSitter();
+        Booking booking = newBooking(sitter);
+        Instant base = Instant.now();
+        messages.sendText(OWNER, booking.id(), "question", base);
+        messages.sendText(sitter, booking.id(), "answer", base.plusSeconds(5));
+
+        assertEquals(2, messages.history(OWNER, booking.id()).size());
+        assertEquals(2, messages.history(sitter, booking.id()).size());
+    }
+
+    // TC-MSG-17: a booking's history never contains another booking's messages.
+    @Test
+    void historyOnlyContainsThatBookingsMessages() {
+        Booking first = newBooking(newSitter());
+        Booking second = newBooking(newSitter());
+        messages.sendText(OWNER, first.id(), "for the first", Instant.now());
+        messages.sendText(OWNER, second.id(), "for the second", Instant.now());
+
+        List<ChatMessage> history = messages.history(OWNER, first.id());
+
+        assertEquals(1, history.size());
+        assertEquals("for the first", history.get(0).getText());
+    }
+
+    // TC-MSG-18: strangers can't read a chat either.
+    @Test
+    void strangersCannotReadHistory() {
+        Booking booking = newBooking(newSitter());
+        messages.sendText(OWNER, booking.id(), "private", Instant.now());
+
+        assertThrows(BookingNotFoundException.class, () -> messages.history(Actor.owner("kit"), booking.id()));
+        assertThrows(BookingNotFoundException.class, () -> messages.history(newSitter(), booking.id()));
+        assertThrows(BookingNotFoundException.class, () -> messages.history(Actor.admin("sam"), booking.id()));
+    }
+
+    // ---- Helpers (set-up code shared by the tests) -------------------------------------------------------
+
+    // A new sitter id every time, so one test's bookings never clash with another's on the sitter's calendar.
+    private static Actor newSitter() {
+        return Actor.sitter("sitter-" + UUID.randomUUID());
+    }
+
+    // Mei requests a stay 10 days from now. The booking starts out Pending.
+    private Booking newBooking(Actor sitter) {
+        LocalDate start = LocalDate.now(HongKong.ZONE).plusDays(10);
+        return bookings.request(OWNER, sitter.userId(), "Bao", start, start.plusDays(2), RATE, Instant.now());
+    }
+
+    // Takes a booking all the way to In progress: accept, pay, then check in once the stay's first day has come.
+    private Booking inProgress(Actor sitter) {
+        Booking booking = newBooking(sitter);
+        bookings.act(booking.id(), sitter, BookingAction.ACCEPT, null, Instant.now());
+        bookings.act(booking.id(), OWNER, BookingAction.PAY, PaymentMethod.CARD, Instant.now());
+        // We pass a "now" that is after the stay starts, instead of really waiting ten days.
+        Instant stayStarted = HongKong.startOf(booking.startDate()).plusSeconds(3600);
+        bookings.act(booking.id(), sitter, BookingAction.CHECK_IN, null, stayStarted);
+        return booking;
+    }
+
+    // In progress, then the sitter checks out: the booking is Completed.
+    private Booking completed(Actor sitter) {
+        Booking booking = inProgress(sitter);
+        Instant stayStarted = HongKong.startOf(booking.startDate()).plusSeconds(7200);
+        bookings.act(booking.id(), sitter, BookingAction.CHECK_OUT, null, stayStarted);
+        return booking;
+    }
+}
