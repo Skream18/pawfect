@@ -1,0 +1,9 @@
+# Vercel builds only frontend/ (the project's Root Directory). Keep everything else out of the upload.
+/backend
+/Samples
+/docs
+/.claude
+/*.pdf
+frontend/node_modules
+frontend/dist
+frontend/.env*
