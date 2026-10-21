@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import hk.pawfect.api.ActorResolver;
+import hk.pawfect.messaging.command.CmdSendTextMessage;
+import hk.pawfect.messaging.command.Invoker;
 import hk.pawfect.messaging.persistence.Message;
 import hk.pawfect.shared.Actor;
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,15 +30,21 @@ import io.swagger.v3.oas.annotations.Parameter;
 public class MessageController {
 
     private final MessageService messages;
+
     // Turns the "X-Pawfect-Actor: OWNER:mei" header into an Actor (temporary stand-in for real sign-in).
     private final ActorResolver actors;
+
     // The app clock. The same DemoClock bean BookingController uses, so "Skip 24 hours" affects messages too.
     private final Clock clock;
 
-    public MessageController(MessageService messages, ActorResolver actors, Clock clock) {
+    // refactor: runs the commands the controller creates (the Invoker in the Command pattern).
+    private final Invoker invoker;
+
+    public MessageController(MessageService messages, ActorResolver actors, Clock clock, Invoker invoker) {
         this.messages = messages;
         this.actors = actors;
         this.clock = clock;
+        this.invoker = invoker;
     }
 
     // GET /api/bookings/{bookingId}/messages  -> the whole chat, oldest first.
@@ -60,7 +68,8 @@ public class MessageController {
             @Parameter(description = ActorResolver.HEADER_DESCRIPTION) @RequestHeader(ActorResolver.HEADER) String actorHeader) {
         Actor actor = actors.parse(actorHeader);
         // clock.instant() is "now" for this app (real time plus any demo offset).
-        Message saved = messages.sendText(actor, bookingId, request.text(), clock.instant());
+        Message saved = invoker.execute(
+            new CmdSendTextMessage(messages, actor, bookingId, request.text(), clock.instant()));
         return MessageView.of(saved);
     }
 }

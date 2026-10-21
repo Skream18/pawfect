@@ -18,6 +18,8 @@ import hk.pawfect.booking.Booking;
 import hk.pawfect.booking.BookingAction;
 import hk.pawfect.booking.BookingNotFoundException;
 import hk.pawfect.booking.BookingService;
+import hk.pawfect.messaging.command.CmdSendTextMessage;
+import hk.pawfect.messaging.command.Invoker;
 import hk.pawfect.messaging.persistence.ConversationRepository;
 import hk.pawfect.messaging.persistence.Message;
 import hk.pawfect.messaging.persistence.TextMessage;
@@ -45,6 +47,9 @@ class MessageServiceTest {
 
     @Autowired
     private ConversationRepository conversations;
+
+    @Autowired
+    private Invoker invoker;
 
     // Fixed people. Mei is the owner in every test; each test gets a fresh sitter.
     private static final Actor OWNER = Actor.owner("mei");
@@ -306,6 +311,18 @@ class MessageServiceTest {
         assertEquals(MessageKind.TEXT, message.getKind());
         assertEquals("Hello", message.getContent());
         assertEquals("Hello", message.getText());
+    }
+
+    // TC-MSG-34: sending through a command and the invoker saves the message, like calling the service directly.
+    @Test
+    void commandSendsMessageThroughInvoker() {
+        Booking booking = newBooking(newSitter());
+
+        TextMessage sent = invoker.execute(
+                new CmdSendTextMessage(messages, OWNER, booking.id(), "via command", Instant.now()));
+
+        assertEquals("via command", sent.getText());
+        assertEquals(1, messages.history(OWNER, booking.id()).size());
     }
 
     // ---- Helpers (set-up code shared by the tests) -------------------------------------------------------
