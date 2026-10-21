@@ -2,7 +2,7 @@ package hk.pawfect.messaging;
 
 import java.time.Instant;
 
-import hk.pawfect.messaging.persistence.ChatMessage;
+import hk.pawfect.messaging.persistence.Message;
 import io.swagger.v3.oas.annotations.media.Schema;
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
@@ -22,7 +22,7 @@ public record MessageView(
         @Schema(requiredMode = REQUIRED) Instant sentAt) {
 
     // Copies a stored message into its API form.
-    static MessageView of(ChatMessage m) {
+    static MessageView of(Message m) {
         return new MessageView(m.getId(), m.getBookingId(), m.getFromUserId(), m.getKind(), m.getText(), m.getSentAt());
     }
 }

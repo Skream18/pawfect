@@ -1,10 +1,8 @@
 package hk.pawfect.messaging;
 
-import hk.pawfect.messaging.persistence.ChatMessage;
-import hk.pawfect.api.ActorResolver;
-import hk.pawfect.shared.Actor;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
+import java.time.Clock;
+import java.util.List;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,8 +11,11 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Clock;
-import java.util.List;
+import hk.pawfect.api.ActorResolver;
+import hk.pawfect.messaging.persistence.Message;
+import hk.pawfect.shared.Actor;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 
 /**
  * The web endpoints for booking chat (report 3.4.1 Send Text Message, 3.4.4 View Chat History).
@@ -59,7 +60,7 @@ public class MessageController {
             @Parameter(description = ActorResolver.HEADER_DESCRIPTION) @RequestHeader(ActorResolver.HEADER) String actorHeader) {
         Actor actor = actors.parse(actorHeader);
         // clock.instant() is "now" for this app (real time plus any demo offset).
-        ChatMessage saved = messages.sendText(actor, bookingId, request.text(), clock.instant());
+        Message saved = messages.sendText(actor, bookingId, request.text(), clock.instant());
         return MessageView.of(saved);
     }
 }

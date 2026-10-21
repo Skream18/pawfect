@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
@@ -17,7 +18,9 @@ import hk.pawfect.booking.Booking;
 import hk.pawfect.booking.BookingAction;
 import hk.pawfect.booking.BookingNotFoundException;
 import hk.pawfect.booking.BookingService;
-import hk.pawfect.messaging.persistence.ChatMessage;
+import hk.pawfect.messaging.persistence.ConversationRepository;
+import hk.pawfect.messaging.persistence.Message;
+import hk.pawfect.messaging.persistence.TextMessage;
 import hk.pawfect.payment.PaymentMethod;
 import hk.pawfect.shared.Actor;
 import hk.pawfect.shared.HongKong;
@@ -40,6 +43,9 @@ class MessageServiceTest {
     @Autowired
     private BookingService bookings;
 
+    @Autowired
+    private ConversationRepository conversations;
+
     // Fixed people. Mei is the owner in every test; each test gets a fresh sitter.
     private static final Actor OWNER = Actor.owner("mei");
     private static final Money RATE = Money.hkd(45_000);
@@ -52,7 +58,7 @@ class MessageServiceTest {
         Actor sitter = newSitter();
         Booking booking = newBooking(sitter);
 
-        ChatMessage sent = messages.sendText(OWNER, booking.id(), "Hi, do you take cats?", Instant.now());
+        Message sent = messages.sendText(OWNER, booking.id(), "Hi, do you take cats?", Instant.now());
 
         assertEquals("Hi, do you take cats?", sent.getText());
         assertEquals(MessageKind.TEXT, sent.getKind());
@@ -67,7 +73,7 @@ class MessageServiceTest {
         Booking booking = newBooking(sitter);
         bookings.act(booking.id(), sitter, BookingAction.ACCEPT, null, Instant.now());
 
-        ChatMessage sent = messages.sendText(sitter, booking.id(), "Of course!", Instant.now());
+        Message sent = messages.sendText(sitter, booking.id(), "Of course!", Instant.now());
 
         assertEquals(sitter.userId(), sent.getFromUserId());
     }
@@ -78,7 +84,7 @@ class MessageServiceTest {
         Actor sitter = newSitter();
         Booking booking = inProgress(sitter);
 
-        ChatMessage sent = messages.sendText(sitter, booking.id(), "Bao is eating well", Instant.now());
+        Message sent = messages.sendText(sitter, booking.id(), "Bao is eating well", Instant.now());
 
         assertEquals("Bao is eating well", sent.getText());
     }
@@ -174,7 +180,7 @@ class MessageServiceTest {
     void textLengthBoundaryIs2000Characters() {
         Booking booking = newBooking(newSitter());
 
-        ChatMessage ok = messages.sendText(OWNER, booking.id(), "a".repeat(2000), Instant.now());
+        Message ok = messages.sendText(OWNER, booking.id(), "a".repeat(2000), Instant.now());
         assertEquals(2000, ok.getText().length());
 
         assertThrows(IllegalArgumentException.class,
@@ -186,7 +192,7 @@ class MessageServiceTest {
     void textIsTrimmed() {
         Booking booking = newBooking(newSitter());
 
-        ChatMessage sent = messages.sendText(OWNER, booking.id(), "   hello   ", Instant.now());
+        Message sent = messages.sendText(OWNER, booking.id(), "   hello   ", Instant.now());
 
         assertEquals("hello", sent.getText());
     }
@@ -213,7 +219,7 @@ class MessageServiceTest {
         messages.sendText(OWNER, booking.id(), "first", base);
         messages.sendText(OWNER, booking.id(), "second", base.plus(Duration.ofMinutes(1)));
 
-        List<String> texts = messages.history(OWNER, booking.id()).stream().map(ChatMessage::getText).toList();
+        List<String> texts = messages.history(OWNER, booking.id()).stream().map(Message::getText).toList();
         assertEquals(List.of("first", "second", "third"), texts);
     }
 
@@ -238,7 +244,7 @@ class MessageServiceTest {
         messages.sendText(OWNER, first.id(), "for the first", Instant.now());
         messages.sendText(OWNER, second.id(), "for the second", Instant.now());
 
-        List<ChatMessage> history = messages.history(OWNER, first.id());
+        List<Message> history = messages.history(OWNER, first.id());
 
         assertEquals(1, history.size());
         assertEquals("for the first", history.get(0).getText());
@@ -253,6 +259,53 @@ class MessageServiceTest {
         assertThrows(BookingNotFoundException.class, () -> messages.history(Actor.owner("kit"), booking.id()));
         assertThrows(BookingNotFoundException.class, () -> messages.history(newSitter(), booking.id()));
         assertThrows(BookingNotFoundException.class, () -> messages.history(Actor.admin("sam"), booking.id()));
+    }
+
+    // ---- Conversation and message types (Cycle 2 refactor) ------------------------------------------------
+
+    // TC-MSG-27: nobody has written yet, so there is no conversation. The first message creates it.
+    @Test
+    void firstMessageCreatesTheConversation() {
+        Booking booking = newBooking(newSitter());
+        assertTrue(conversations.findByBookingId(booking.id()).isEmpty());
+
+        messages.sendText(OWNER, booking.id(), "Hello", Instant.now());
+
+        assertTrue(conversations.findByBookingId(booking.id()).isPresent());
+    }
+
+    // TC-MSG-28: later messages reuse the same conversation instead of creating a new one.
+    @Test
+    void laterMessagesShareTheSameConversation() {
+        Actor sitter = newSitter();
+        Booking booking = newBooking(sitter);
+
+        TextMessage first = messages.sendText(OWNER, booking.id(), "one", Instant.now());
+        TextMessage second = messages.sendText(sitter, booking.id(), "two", Instant.now());
+
+        assertEquals(first.getConversationId(), second.getConversationId());
+    }
+
+    // TC-MSG-29: a saved text message comes back from the database as a TextMessage, not just a Message.
+    @Test
+    void historyReturnsTextMessageObjects() {
+        Booking booking = newBooking(newSitter());
+        messages.sendText(OWNER, booking.id(), "Hi", Instant.now());
+
+        Message loaded = messages.history(OWNER, booking.id()).get(0);
+
+        assertInstanceOf(TextMessage.class, loaded); // asserting correct TYPE of Message
+        assertEquals(MessageKind.TEXT, loaded.getKind());
+    }
+
+    // TC-MSG-30: plain Java test with no Spring or database: a TextMessage reports its own kind and content.
+    @Test
+    void textMessageKnowsItsKindAndContent() {
+        TextMessage message = new TextMessage("m1", "b1", "c1", "mei", "Hello", Instant.now());
+
+        assertEquals(MessageKind.TEXT, message.getKind());
+        assertEquals("Hello", message.getContent());
+        assertEquals("Hello", message.getText());
     }
 
     // ---- Helpers (set-up code shared by the tests) -------------------------------------------------------
