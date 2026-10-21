@@ -71,7 +71,7 @@ public class MessageService {
         Conversation convo = conversationFor(booking, now);
         TextMessage message = new TextMessage(
             UUID.randomUUID().toString(), bookingId, convo.getConversationId(),
-            sender.userId(), cleaned, now);
+            sender.userId(), receiverOf(sender, booking), cleaned, now);
         return messages.save(message);
     }
 
@@ -110,5 +110,10 @@ public class MessageService {
         return conversations.findByBookingId(booking.id())
                 .orElseGet(() -> conversations.save(new Conversation(
                         UUID.randomUUID().toString(), booking.id(), booking.ownerId(), booking.sitterId(), now)));
+    }
+
+    // The other participant of the booking: the sitter if the owner is writing, otherwise the owner.
+    private String receiverOf(Actor sender, Booking booking) {
+        return sender.is(Role.OWNER, booking.ownerId()) ? booking.sitterId() : booking.ownerId();
     }
 }

@@ -306,11 +306,12 @@ class MessageServiceTest {
     // TC-MSG-30: plain Java test with no Spring or database: a TextMessage reports its own kind and content.
     @Test
     void textMessageKnowsItsKindAndContent() {
-        TextMessage message = new TextMessage("m1", "b1", "c1", "mei", "Hello", Instant.now());
+        TextMessage message = new TextMessage("m1", "b1", "c1", "mei", "wing", "Hello", Instant.now());
 
         assertEquals(MessageKind.TEXT, message.getKind());
         assertEquals("Hello", message.getContent());
         assertEquals("Hello", message.getText());
+        assertEquals("wing", message.getReceiverId());
     }
 
     // TC-MSG-34: sending through a command and the invoker saves the message, like calling the service directly.
@@ -323,6 +324,28 @@ class MessageServiceTest {
 
         assertEquals("via command", sent.getText());
         assertEquals(1, messages.history(OWNER, booking.id()).size());
+    }
+
+    // TC-MSG-35: when the owner writes, the receiver is the booking's sitter.
+    @Test
+    void ownersMessageIsAddressedToTheSitter() {
+        Actor sitter = newSitter();
+        Booking booking = newBooking(sitter);
+
+        TextMessage sent = messages.sendText(OWNER, booking.id(), "Hi", Instant.now());
+
+        assertEquals(sitter.userId(), sent.getReceiverId());
+    }
+
+    // TC-MSG-36: when the sitter writes, the receiver is the booking's owner.
+    @Test
+    void sittersMessageIsAddressedToTheOwner() {
+        Actor sitter = newSitter();
+        Booking booking = newBooking(sitter);
+
+        TextMessage sent = messages.sendText(sitter, booking.id(), "Hello", Instant.now());
+
+        assertEquals("mei", sent.getReceiverId());
     }
 
     // ---- Helpers (set-up code shared by the tests) -------------------------------------------------------

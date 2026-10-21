@@ -30,6 +30,9 @@ public abstract class Message { // refactored to abstract class
     // User id of whoever wrote it. Null for SYSTEM messages, which nobody wrote.
     private String fromUserId;
 
+    // needed for Notification
+    private String receiverId;
+
     @Column(nullable = false)
     private Instant sentAt;
 
@@ -37,11 +40,12 @@ public abstract class Message { // refactored to abstract class
     }
 
     // Only the subclasses call this. Message itself can never be created, because it is abstract.
-    protected Message(String id, String bookingId, String conversationId, String fromUserId, Instant sentAt) {
+    protected Message(String id, String bookingId, String conversationId, String fromUserId, String receiverId, Instant sentAt) {
         this.id = id;
         this.bookingId = bookingId;
         this.conversationId = conversationId;
         this.fromUserId = fromUserId;
+        this.receiverId = receiverId;
         this.sentAt = sentAt;
     }
 
@@ -65,6 +69,10 @@ public abstract class Message { // refactored to abstract class
 
     public String getFromUserId() {
         return fromUserId;
+    }
+
+    public String getReceiverId() {
+        return receiverId;
     }
 
     public Instant getSentAt() {

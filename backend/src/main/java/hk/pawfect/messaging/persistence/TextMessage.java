@@ -20,8 +20,8 @@ public class TextMessage extends Message {  // extend abstract class Message
     }
 
     public TextMessage(String id, String bookingId, String conversationId, String fromUserId,
-                       String content, Instant sentAt) {
-        super(id, bookingId, conversationId, fromUserId, sentAt);
+                       String receiverId, String content, Instant sentAt) {
+        super(id, bookingId, conversationId, fromUserId, receiverId, sentAt);
         this.content = content;
     }
 
