@@ -37,6 +37,8 @@ interface Ticket {
   ticket: string
   email: string
   role: SignUpRole
+  /** Missing on tickets saved before password reset existed: those were all sign-ups. */
+  purpose?: CodePurpose
   expiresAt: number
 }
 
@@ -132,7 +134,7 @@ function issueCode(email: string, purpose: CodePurpose, role?: SignUpRole): Code
   persist()
   sendDemoEmail({
     to: email,
-    subject: purpose === 'REGISTER' ? 'Confirm your email for Pawfect' : 'Your Pawfect sign-in code',
+    subject: purpose === 'REGISTER' ? 'Confirm your email for Pawfect' : 'Reset your Pawfect password',
     code,
   })
   return { email, resendAt: t + RESEND_AFTER_MS }
@@ -159,6 +161,36 @@ function consumeCode(email: string, purpose: CodePurpose, code: string): Pending
 
 const findAccount = (email: string) => db.accounts.find((a) => a.email === email)
 
+/** For an email without an account: the same answer as a real send, but nothing is sent. */
+const pretendSent = (email: string): CodeSent => ({ email, resendAt: Date.now() + RESEND_AFTER_MS })
+
+function newTicket(email: string, purpose: CodePurpose, role: SignUpRole) {
+  const ticket: Ticket = { ticket: randomHex(16), email, role, purpose, expiresAt: Date.now() + TICKET_TTL_MS }
+  db.tickets = db.tickets.filter((t) => !(t.email === email && (t.purpose ?? 'REGISTER') === purpose)).concat(ticket)
+  persist()
+  return { ticket: ticket.ticket }
+}
+
+function takeTicket(ticket: string, purpose: CodePurpose): Ticket {
+  const found = db.tickets.find((t) => t.ticket === ticket && (t.purpose ?? 'REGISTER') === purpose)
+  if (!found || Date.now() > found.expiresAt) {
+    throw new ApiError(
+      400,
+      purpose === 'REGISTER'
+        ? 'This sign-up has timed out. Start again with your email.'
+        : 'This password reset has timed out. Start again with your email.',
+      'BAD_TICKET',
+    )
+  }
+  return found
+}
+
+function checkPassword(password: string) {
+  if (password.length < MIN_PASSWORD) {
+    throw new ApiError(400, `Use at least ${MIN_PASSWORD} characters.`, 'WEAK_PASSWORD')
+  }
+}
+
 export const mockAuth: AuthApi = {
   async startRegistration(rawEmail, role) {
     await latency()
@@ -182,22 +214,14 @@ export const mockAuth: AuthApi = {
     await latency()
     const email = normalise(rawEmail)
     const pending = consumeCode(email, 'REGISTER', code)
-    const ticket = { ticket: randomHex(16), email, role: pending.role ?? 'OWNER', expiresAt: Date.now() + TICKET_TTL_MS }
-    db.tickets = db.tickets.filter((t) => t.email !== email).concat(ticket)
-    persist()
-    return { ticket: ticket.ticket }
+    return newTicket(email, 'REGISTER', pending.role ?? 'OWNER')
   },
 
   async completeRegistration({ ticket, name, password }) {
     await latency()
-    const found = db.tickets.find((t) => t.ticket === ticket)
-    if (!found || Date.now() > found.expiresAt) {
-      throw new ApiError(400, 'This sign-up has timed out. Start again with your email.', 'BAD_TICKET')
-    }
+    const found = takeTicket(ticket, 'REGISTER')
     if (!name.trim()) throw new ApiError(400, 'Enter your name.', 'NAME_REQUIRED')
-    if (password.length < MIN_PASSWORD) {
-      throw new ApiError(400, `Use at least ${MIN_PASSWORD} characters.`, 'WEAK_PASSWORD')
-    }
+    checkPassword(password)
     if (findAccount(found.email)) throw new ApiError(409, 'You already have an account. Log in instead.', 'EMAIL_TAKEN')
 
     const salt = randomHex(16)
@@ -216,7 +240,7 @@ export const mockAuth: AuthApi = {
     return newSession(account)
   },
 
-  async startLogin(rawEmail, password) {
+  async login(rawEmail, password) {
     await latency()
     const email = normalise(rawEmail)
     const account = findAccount(email)
@@ -224,15 +248,36 @@ export const mockAuth: AuthApi = {
     if (!account || !(await passwordMatches(account, password))) {
       throw new ApiError(401, 'Email or password is incorrect.', 'BAD_CREDENTIALS')
     }
-    return issueCode(email, 'LOGIN')
+    return newSession(account)
   },
 
-  async verifyLoginCode(rawEmail, code) {
+  async startPasswordReset(rawEmail) {
     await latency()
     const email = normalise(rawEmail)
-    consumeCode(email, 'LOGIN', code)
+    if (!EMAIL.test(email)) throw new ApiError(400, 'Enter an email address like name@example.com.', 'INVALID_EMAIL')
+    if (!findAccount(email)) return pretendSent(email)
+    return issueCode(email, 'RESET_PASSWORD')
+  },
+
+  async verifyPasswordResetCode(rawEmail, code) {
+    await latency()
+    const email = normalise(rawEmail)
+    consumeCode(email, 'RESET_PASSWORD', code)
     const account = findAccount(email)
-    if (!account) throw new ApiError(401, 'Email or password is incorrect.', 'BAD_CREDENTIALS')
+    return newTicket(email, 'RESET_PASSWORD', account?.role === 'SITTER' ? 'SITTER' : 'OWNER')
+  },
+
+  async completePasswordReset({ ticket, password }) {
+    await latency()
+    checkPassword(password)
+    const found = takeTicket(ticket, 'RESET_PASSWORD')
+    const account = findAccount(found.email)
+    if (!account) throw new ApiError(400, 'This password reset has timed out. Start again with your email.', 'BAD_TICKET')
+    account.salt = randomHex(16)
+    account.hash = await hash(password, account.salt)
+    account.demo = false
+    db.tickets = db.tickets.filter((t) => t !== found)
+    persist()
     return newSession(account)
   },
 
@@ -240,6 +285,7 @@ export const mockAuth: AuthApi = {
     await latency()
     const email = normalise(rawEmail)
     if (!db.codes.some((c) => c.email === email && c.purpose === purpose)) {
+      if (purpose === 'RESET_PASSWORD' && !findAccount(email)) return pretendSent(email)
       throw new ApiError(400, 'Start again with your email.', 'NO_CODE')
     }
     return issueCode(email, purpose)
