@@ -238,3 +238,25 @@ The booking and verification rules live **only in Java**. The front end shows wh
 - **The demo clock is per backend.** "Skip" moves your browser's clock and your own backend's clock together. Bookings live in the shared database, so skipping can expire or complete bookings your teammates also see.
 - **Search doesn't know about blocked days yet.** Sitter search runs on the mock, so a sitter can appear for dates they've blocked. The request page then tells the owner they aren't available.
 - **Photos.** The sample photos are low resolution, and some need their licences checked before launch. `Samples/pic 4.jpg` carries a stock watermark, so it's excluded from the site.
+
+## Frontend-only mock mode
+
+Set VITE_API_MODE=mock in frontend/.env.local and restart the frontend dev server. Bookings, reviews, calendar actions and demo clock controls then use browser mock data without the Java backend. Changes persist in this browser; Reset demo data restores the seeded examples. To use the backend again, remove this setting or set VITE_API_MODE=backend, then restart the dev server.
+
+## Review and reporting demo
+
+In frontend mock mode, switch to Mei and open a completed booking to submit a 1?5 star rating and optional comment. Reviews cannot be edited or submitted twice. Individual reviews appear immediately; the sitter average appears after three visible reviews.
+
+Use Report review on a sitter profile or booking, or Report user on a sitter profile or booking. Select a reason and enter details. My reports shows pending reports and resolved decisions.
+
+Switch to Sam (admin), open Reports, and record an investigation outcome: dismiss, warn, or suspend. Reviews may also be removed after investigation. Removed reviews no longer count toward the average, but their bookings remain reviewed. Historical sample reviews without a linked account support content removal only. Warning, suspension, and report outcome notices appear in the relevant person's app. Suspended accounts cannot use mock app features and sitters disappear from search. Reset demo data clears these test decisions.
+
+Reports, account restrictions, and notifications are browser-only demonstrations; there is no moderation server or email delivery. Existing browser data is preserved when reporting is first enabled.
+
+Run `npm run test:moderation` in frontend/ for focused review and reporting checks.
+
+### Report evidence and account history
+
+Report forms accept up to three PNG, JPEG, WebP, or PDF files, each no larger than 512 KB. Images show previews; all files can be downloaded from the submitted report by the reporter or admin. Files stay in browser storage. File content, type, size, and count are validated. If storage is full or disabled, submission fails visibly without creating a partial report; moderation decisions also roll back if they cannot be persisted.
+
+As Sam, use Accounts to browse account histories or follow the account links inside a report. The admin-only timeline includes available booking lifecycle events, payment records, written and received reviews (including removals), reports and decisions, booking and direct messages, and sitter verification records. Filter by activity type. Existing records without a linked account are not attributed by display name. Earlier sign-ins, profile edits, and unrecorded status transitions cannot be reconstructed; the page states this limitation.

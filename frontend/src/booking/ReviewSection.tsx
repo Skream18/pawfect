@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { ReportButton } from '../moderation/ReportButton'
 import { api, type Actor } from '../api/client'
 import type { BookingView } from '../api/types'
 import { useApi } from '../api/useApi'
@@ -16,7 +17,7 @@ export function Stars({ rating }: { rating: number }) {
 /** Submit Review (§3.5.1): only after a completed stay, once, and locked after sending. */
 export function ReviewSection({ booking, actor, sitterName }: { booking: BookingView; actor: Actor; sitterName: string }) {
   const canReview = booking.allowedActions.includes('LEAVE_REVIEW')
-  const { data: review } = useApi(
+  const { data: review, error: reviewError, loading: reviewLoading, reload } = useApi(
     () => (booking.status === 'COMPLETED' ? api.getBookingReview(actor, booking.id) : Promise.resolve(null)),
     [booking.id, booking.status, canReview],
   )
@@ -25,7 +26,11 @@ export function ReviewSection({ booking, actor, sitterName }: { booking: Booking
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
 
+  if (booking.status === 'COMPLETED' && reviewError) return <section className="panel panel-pad stack"><p className="error-text" role="alert">Could not load the review. {reviewError.message}</p><Button variant="quiet" type="button" onClick={reload}>Try again</Button></section>
+  if (booking.status === 'COMPLETED' && reviewLoading && review === undefined) return <p className="panel panel-pad" role="status">Loading review...</p>
   if (!canReview && !review) return null
+
+  if (!canReview && review?.removedAt) return <section className="panel panel-pad"><h2 className="section-title">Review removed</h2><p>This review was removed after an admin investigation. A second review cannot be submitted for this booking.</p></section>
 
   if (!canReview && review) {
     return (
@@ -34,6 +39,7 @@ export function ReviewSection({ booking, actor, sitterName }: { booking: Booking
           {actor.role === 'OWNER' ? 'Your review' : `${review.ownerName}’s review`}
         </h2>
         <Stars rating={review.rating} />
+        <ReportButton actor={actor} reviewId={review.id} />
         {review.comment && <p className="t-body">{review.comment}</p>}
         {actor.role === 'OWNER' && <p className="t-small text-stone">Reviews can’t be edited once they’re sent.</p>}
       </section>
@@ -42,6 +48,7 @@ export function ReviewSection({ booking, actor, sitterName }: { booking: Booking
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    if (sending) return
     if (!rating) {
       setError('Choose a rating from 1 to 5 stars.')
       return
@@ -89,7 +96,7 @@ export function ReviewSection({ booking, actor, sitterName }: { booking: Booking
         </label>
         <textarea id="review-comment" className="textarea" value={comment} onChange={(e) => setComment(e.target.value)} />
       </div>
-      {error && <p className="error-text">{error}</p>}
+      {error && <p className="error-text" role="alert">{error}</p>}
       <p className="t-small text-stone">You can’t edit a review after you send it. Ratings appear on {sitterName}’s profile once they have three.</p>
       <div>
         <Button type="submit" disabled={sending}>

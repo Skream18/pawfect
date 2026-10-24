@@ -35,7 +35,10 @@ export interface ConversationRecord {
   readAt: Record<string, string>
 }
 
+import type { ModerationState } from '../../moderation/types'
+
 export interface Db {
+  moderation?: ModerationState
   version: number
   clockOffsetMs: number
   paymentOutcome: 'SUCCEED' | 'INSUFFICIENT_FUNDS'

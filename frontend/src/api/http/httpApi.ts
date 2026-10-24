@@ -23,9 +23,10 @@ const ACTION_PATHS: Partial<Record<BookingAction, string>> = {
 // says so after every change it makes, when another tab makes one, and every few seconds, so a sitter's accept
 // shows up on the owner's screen without a refresh.
 
+const mockMode = import.meta.env.VITE_API_MODE === 'mock'
 const POLL_MS = 5_000
 const listeners = new Set<() => void>()
-const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('pawfect-backend')
+const channel = mockMode || typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('pawfect-backend')
 
 const emit = () => listeners.forEach((listener) => listener())
 
@@ -35,10 +36,10 @@ function changed() {
 }
 
 channel?.addEventListener('message', emit)
-document.addEventListener('visibilitychange', () => {
+if (!mockMode) document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') emit()
 })
-setInterval(() => {
+if (!mockMode) setInterval(() => {
   if (document.visibilityState !== 'visible' || listeners.size === 0) return
   void keepClockInStep()
   emit()
@@ -232,7 +233,7 @@ export const httpApi: Pick<
   },
 
   async bookingAction(actor, id, action, input: BookingActionInput = {}) {
-    if (action === 'LEAVE_REVIEW' && !(input.rating && input.rating >= 1 && input.rating <= 5)) {
+    if (action === 'LEAVE_REVIEW' && !(Number.isInteger(input.rating) && input.rating! >= 1 && input.rating! <= 5)) {
       throw new ApiError(400, 'Choose a rating from 1 to 5 stars.')
     }
     const path = ACTION_PATHS[action]

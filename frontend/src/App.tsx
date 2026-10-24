@@ -1,4 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import ReportsPage from './moderation/ReportsPage'
+import AccountHistoryPage from './moderation/AccountHistoryPage'
+import AccountsPage from './moderation/AccountsPage'
 import { AreaLayout } from './app/AreaLayout'
 import { AuthProvider } from './auth/AuthProvider'
 import { DemoInbox } from './auth/DemoInbox'
@@ -47,6 +50,7 @@ export default function App() {
           </Route>
           <Route path="/owner" element={<AreaLayout role="OWNER" />}>
             <Route index element={<OwnerDashboard />} />
+            <Route path="reports" element={<ReportsPage />} />
             <Route path="search" element={<SearchPage />} />
             <Route path="sitters/:id" element={<SitterProfilePage />} />
             <Route path="sitters/:id/request" element={<RequestBookingPage />} />
@@ -63,10 +67,14 @@ export default function App() {
             <Route path="messages/:conversationId" element={<ApprovedOnly><MessagesPage /></ApprovedOnly>} />
             <Route path="bookings/:id" element={<SitterBookingPage />} />
             <Route path="application" element={<ApplicationPage />} />
+            <Route path="reports" element={<ReportsPage />} />
             <Route path="profile" element={<ProfilePage />} />
           </Route>
           <Route path="/admin" element={<AreaLayout role="ADMIN" />}>
             <Route index element={<VerificationQueue />} />
+            <Route path="reports" element={<ReportsPage />} />
+            <Route path="accounts" element={<AccountsPage />} />
+            <Route path="accounts/:id" element={<AccountHistoryPage />} />
             <Route path="applications/:id" element={<ApplicationReview />} />
           </Route>
           <Route path="*" element={<NotBuilt />} />

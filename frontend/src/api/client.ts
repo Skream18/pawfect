@@ -1,6 +1,7 @@
 import type { Actor } from './errors'
-import { httpApi } from './http/httpApi'
-import { mockApi, mockClock } from './mock/mockApi'
+import { assertActive } from '../moderation/mock'
+import { httpApi, demoClock as httpDemoClock } from './http/httpApi'
+import { demo, mockApi, mockClock } from './mock/mockApi'
 import type {
   ApplicationActionInput,
   BookingQuote,
@@ -92,9 +93,21 @@ export interface PawfectApi {
  * Bookings, the sitter's calendar and transactions use the real backend; everything else (sitter search and
  * profiles, verification, direct messages) is still someone else's backend to build and stays on the mock.
  */
-export const api: PawfectApi = { ...mockApi, ...httpApi }
+export const mockMode = import.meta.env.VITE_API_MODE === 'mock'
+const activeMockApi = new Proxy(mockApi, {
+  get(target, key, receiver) {
+    const method = Reflect.get(target, key, receiver)
+    if (typeof method !== 'function' || key === 'subscribe') return method
+    return async (...args: unknown[]) => {
+      const actor = args[0] as Actor | undefined
+      if (actor?.userId) assertActive(actor)
+      return method(...args)
+    }
+  },
+})
+export const api: PawfectApi = mockMode ? activeMockApi : { ...mockApi, ...httpApi }
 
-export { demoClock } from './http/httpApi'
+export const demoClock = mockMode ? demo : httpDemoClock
 
 /** The server's idea of "now", for deadlines and countdowns. The demo clock moves it, in the browser and backend alike. */
 export const clock = { now: (): number => mockClock.now() }

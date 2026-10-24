@@ -142,7 +142,7 @@ function freeOn(sitter: SitterRecord, startDate: string, endDate: string) {
 
 function sitterView(s: SitterRecord, distance?: number): SitterProfileView {
   const reviews = getDb()
-    .reviews.filter((r) => r.sitterId === s.id)
+    .reviews.filter((r) => r.sitterId === s.id && !r.removedAt)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const average = reviews.reduce((sum, r) => sum + r.rating, 0) / (reviews.length || 1)
   return {
@@ -282,7 +282,7 @@ export const mockApi: PawfectApi = {
     const from = b.status
     if (action === 'SEND_MESSAGE') throw new ApiError(400, 'Send messages with sendMessage.')
     if (action === 'PAY' && !input.method) throw new ApiError(400, 'Choose a payment method.')
-    if (action === 'LEAVE_REVIEW' && !(input.rating && input.rating >= 1 && input.rating <= 5)) {
+    if (action === 'LEAVE_REVIEW' && !(Number.isInteger(input.rating) && input.rating! >= 1 && input.rating! <= 5)) {
       throw new ApiError(400, 'Choose a rating from 1 to 5 stars.')
     }
     apply(b, actor, action, at, calendar)
@@ -367,7 +367,7 @@ export const mockApi: PawfectApi = {
     await ready()
     if (search.startDate && search.endDate) requireDates(search.startDate, search.endDate)
     return getDb()
-      .sitters.filter((s) => s.approved)
+      .sitters.filter((s) => s.approved && !getDb().moderation?.suspendedIds.includes(s.id))
       .filter((s) => !search.petType || s.petTypes.includes(search.petType))
       .filter((s) => !(search.startDate && search.endDate) || freeOn(s, search.startDate, search.endDate))
       .map((s) => ({ s, distance: search.districtId ? distanceKm(search.districtId, s.districtId) : undefined }))

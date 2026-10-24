@@ -47,6 +47,8 @@ export interface Person {
 }
 
 export interface Review {
+  /** Moderated reviews stay linked to the booking and cannot be resubmitted. */
+  removedAt?: string
   id: string
   bookingId: string
   sitterId: string

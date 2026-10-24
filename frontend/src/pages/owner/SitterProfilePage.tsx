@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ReportButton } from '../../moderation/ReportButton'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../../api/client'
 import { petTypeLabel } from '../../api/labels'
@@ -50,7 +51,7 @@ export default function SitterProfilePage() {
   const first = sitter.name.split(' ')[0]
   const district = DISTRICTS.find((d) => d.id === sitter.districtId)?.name
   const ratingsShown = sitter.averageRating !== undefined
-  const reviews = ratingsShown ? sitter.reviews : sitter.reviews.filter((r) => r.comment)
+  const reviews = sitter.reviews
 
   return (
     <>
@@ -73,6 +74,7 @@ export default function SitterProfilePage() {
             </div>
           </div>
 
+          <ReportButton actor={actor} userId={sitter.id} />
           <section className="stack" style={{ gap: 'var(--s-3)' }} aria-labelledby="about">
             <h2 id="about" className="section-title">
               About {first}
@@ -117,11 +119,12 @@ export default function SitterProfilePage() {
               <ul className="list">
                 {reviews.map((r) => (
                   <li key={r.id} className="stack" style={{ gap: 'var(--s-2)', paddingBlock: 'var(--s-4)' }}>
-                    {ratingsShown && <Stars rating={r.rating} />}
+                    <Stars rating={r.rating} />
                     {r.comment && <p className="t-body">{r.comment}</p>}
                     <p className="t-small text-stone">
                       {r.ownerName}, {shortDate(r.createdAt.slice(0, 10))}
                     </p>
+                    <ReportButton actor={actor} reviewId={r.id} />
                   </li>
                 ))}
               </ul>
