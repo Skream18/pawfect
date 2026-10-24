@@ -6,11 +6,16 @@ import hk.pawfect.booking.BookingService;
 import hk.pawfect.payment.PaymentMethod;
 import hk.pawfect.payment.PricingPolicy;
 import hk.pawfect.payment.Transaction;
+import hk.pawfect.profile.PetType;
+import hk.pawfect.profile.SitterProfile;
+import hk.pawfect.profile.SitterProfileRepository;
 import hk.pawfect.shared.Actor;
 import hk.pawfect.shared.HongKong;
 import hk.pawfect.shared.Money;
 import hk.pawfect.verification.BackgroundCheckMethod;
+import hk.pawfect.verification.DocumentKind;
 import hk.pawfect.verification.VerificationApplication;
+import hk.pawfect.verification.VerificationDocument;
 import hk.pawfect.verification.VerificationRepository;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -23,7 +28,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Example bookings and applications in every interesting state, until there's a database. */
+/** Example bookings, sitter profiles and verification applications in every interesting state. */
 @Component
 @Profile("!test")
 public class DemoData implements ApplicationRunner {
@@ -31,14 +36,16 @@ public class DemoData implements ApplicationRunner {
     private final BookingRepository bookings;
     private final BookingService bookingService;
     private final VerificationRepository applications;
+    private final SitterProfileRepository profiles;
     private final PricingPolicy pricing;
     private final Clock clock;
 
     public DemoData(BookingRepository bookings, BookingService bookingService, VerificationRepository applications,
-                    PricingPolicy pricing, Clock clock) {
+                    SitterProfileRepository profiles, PricingPolicy pricing, Clock clock) {
         this.bookings = bookings;
         this.bookingService = bookingService;
         this.applications = applications;
+        this.profiles = profiles;
         this.pricing = pricing;
         this.clock = clock;
     }
@@ -48,13 +55,17 @@ public class DemoData implements ApplicationRunner {
         Instant now = clock.instant();
         LocalDate today = LocalDate.now(clock.withZone(HongKong.ZONE));
 
-        // Bookings persist in Supabase across restarts; the verification repository is still in-memory and
-        // re-seeds every time regardless. Re-running this against the same fixed ids would hit unique-key
-        // conflicts, so only seed bookings the first time the table is empty.
+        // Bookings, profiles and applications persist across restarts. Re-running this against the same fixed
+        // ids would reset live rows, so each table is seeded only while it is empty.
         if (bookings.findAll().isEmpty()) {
             seedBookings(now, today);
         }
-        seedApplications(now);
+        if (profiles.findBySitterId("ivy").isEmpty()) {
+            seedProfiles();
+        }
+        if (applications.findById("va-submitted").isEmpty()) {
+            seedApplications(now);
+        }
     }
 
     private void seedBookings(Instant now, LocalDate today) {
@@ -101,12 +112,24 @@ public class DemoData implements ApplicationRunner {
         bookings.save(expired);
     }
 
+    private void seedProfiles() {
+        saveProfile("ivy");
+        saveProfile("joe");
+        saveProfile("wing");
+    }
+
+    private void saveProfile(String sitterId) {
+        profiles.save(SitterProfile.of(sitterId, "tai-hang",
+                "I look after dogs and cats in Tai Hang, including overnight stays and midday walks.",
+                List.of("Overnight stays"), List.of(PetType.DOG, PetType.CAT), Money.hkd(22_000), 5));
+    }
+
     private void seedApplications(Instant now) {
         applications.save(VerificationApplication.submit("va-submitted", "ivy",
-                List.of("hkid-ivy.pdf", "address-ivy.pdf"), now.minus(Duration.ofHours(6))));
+                documents("hkid-ivy.pdf", "address-ivy.pdf"), now.minus(Duration.ofHours(6))));
 
         VerificationApplication reviewing = VerificationApplication.submit("va-under-review", "joe",
-                List.of("hkid-joe.pdf", "address-joe.pdf"), now.minus(Duration.ofDays(2)));
+                documents("hkid-joe.pdf", "address-joe.pdf"), now.minus(Duration.ofDays(2)));
         Actor sam = Actor.admin("sam");
         reviewing.startReview(sam, now.minus(Duration.ofDays(1)));
         reviewing.startBackgroundCheck(sam, BackgroundCheckMethod.MANUAL, now.minus(Duration.ofHours(20)));
@@ -114,12 +137,18 @@ public class DemoData implements ApplicationRunner {
         applications.save(reviewing);
 
         VerificationApplication approved = VerificationApplication.submit("va-approved", "wing",
-                List.of("hkid-wing.pdf", "address-wing.pdf"), now.minus(Duration.ofDays(40)));
+                documents("hkid-wing.pdf", "address-wing.pdf"), now.minus(Duration.ofDays(40)));
         approved.startReview(sam, now.minus(Duration.ofDays(39)));
         approved.startBackgroundCheck(sam, BackgroundCheckMethod.MANUAL, now.minus(Duration.ofDays(39)));
         approved.recordBackgroundCheckResult(sam, true, now.minus(Duration.ofDays(38)));
         approved.approve(sam, now.minus(Duration.ofDays(38)));
         applications.save(approved);
+    }
+
+    private static List<VerificationDocument> documents(String idFile, String addressFile) {
+        return List.of(
+                VerificationDocument.of(DocumentKind.GOVERNMENT_ID, idFile, "application/pdf", new byte[] {'%', 'P', 'D', 'F'}),
+                VerificationDocument.of(DocumentKind.PROOF_OF_ADDRESS, addressFile, "application/pdf", new byte[] {'%', 'P', 'D', 'F'}));
     }
 
     private static void settle(Transaction charge, Instant now) {

@@ -28,7 +28,13 @@ class VerificationApplicationTest {
     static final List<Actor> EVERYONE = List.of(IVY, OTHER_SITTER, SAM, LEE, OWNER);
 
     static VerificationApplication submitted() {
-        return VerificationApplication.submit("va-1", "ivy", List.of("hkid.pdf", "address.pdf"), NOW);
+        return VerificationApplication.submit("va-1", "ivy", both("hkid.pdf", "address.pdf"), NOW);
+    }
+
+    static List<VerificationDocument> both(String idFile, String addressFile) {
+        return List.of(
+                VerificationDocument.of(DocumentKind.GOVERNMENT_ID, idFile, "application/pdf", new byte[] {1}),
+                VerificationDocument.of(DocumentKind.PROOF_OF_ADDRESS, addressFile, "application/pdf", new byte[] {2}));
     }
 
     static VerificationApplication underReview() {
@@ -107,7 +113,8 @@ class VerificationApplicationTest {
                 case REQUEST_REVISION -> a.requestRevision(actor, "Please re-upload", null, NOW);
                 case APPROVE -> a.approve(actor, NOW);
                 case REJECT -> a.reject(actor, "Not eligible", null, NOW);
-                case RESUBMIT -> a.resubmit(actor, List.of("address-v2.pdf"), NOW);
+                case RESUBMIT -> a.resubmit(actor, List.of(VerificationDocument.of(
+                        DocumentKind.PROOF_OF_ADDRESS, "address-v2.pdf", "application/pdf", new byte[] {3})), NOW);
             }
             return true;
         } catch (IllegalTransitionException e) {
@@ -152,11 +159,15 @@ class VerificationApplicationTest {
     void resubmittingGoesBackToTheQueueUnclaimed() {
         VerificationApplication a = revisionRequested();
 
-        a.resubmit(IVY, List.of("address-v2.pdf"), NOW);
+        a.resubmit(IVY, List.of(VerificationDocument.of(
+                DocumentKind.PROOF_OF_ADDRESS, "address-v2.pdf", "application/pdf", new byte[] {3})), NOW);
 
         assertThat(a.status()).isEqualTo(VerificationStatus.SUBMITTED);
         assertThat(a.claimedBy()).isNull();
-        assertThat(a.documents()).hasSize(3);
+        assertThat(a.documents()).hasSize(2);
+        assertThat(a.documents()).anyMatch(document -> document.fileName().equals("address-v2.pdf"));
+        assertThat(a.documents()).anyMatch(document -> document.kind() == DocumentKind.GOVERNMENT_ID
+                && document.fileName().equals("hkid.pdf"));
     }
 
     @Test
@@ -176,5 +187,21 @@ class VerificationApplicationTest {
         assertThatThrownBy(() -> underReview().reject(SAM, " ", null, NOW)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> underReview().requestRevision(SAM, "", null, NOW))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void theFirstSubmissionNeedsBothDocumentKinds() {
+        assertThatThrownBy(() -> VerificationApplication.submit("va-1", "ivy", List.of(
+                VerificationDocument.of(DocumentKind.GOVERNMENT_ID, "hkid.pdf", "application/pdf", new byte[] {1})), NOW))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(VerificationApplication.BOTH_DOCUMENTS);
+    }
+
+    @Test
+    void aTextFileIsRejected() {
+        assertThatThrownBy(() -> VerificationDocument.of(DocumentKind.GOVERNMENT_ID, "notes.txt", "text/plain",
+                "hello".getBytes()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(VerificationDocument.BAD_TYPE);
     }
 }

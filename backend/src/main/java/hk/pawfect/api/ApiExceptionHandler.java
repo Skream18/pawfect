@@ -2,7 +2,11 @@ package hk.pawfect.api;
 
 import hk.pawfect.booking.BookingNotFoundException;
 import hk.pawfect.booking.SitterUnavailableException;
+import hk.pawfect.shared.ForbiddenException;
 import hk.pawfect.shared.IllegalTransitionException;
+import hk.pawfect.verification.VerificationNotFoundException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MissingRequestHeaderException;
@@ -35,6 +39,28 @@ public class ApiExceptionHandler {
     @ExceptionHandler(BookingNotFoundException.class)
     ProblemDetail notFound(BookingNotFoundException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(VerificationNotFoundException.class)
+    ProblemDetail verificationNotFound(VerificationNotFoundException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    ProblemDetail forbidden(ForbiddenException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    ProblemDetail missingDocument(MissingServletRequestPartException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+                "Submit both a government ID and a proof of address");
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ProblemDetail fileTooLarge(MaxUploadSizeExceededException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+                "That file is over 10 MB. Upload a smaller scan or photo.");
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

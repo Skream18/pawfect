@@ -10,6 +10,64 @@
     "description" : "Generated server url"
   } ],
   "paths" : {
+    "/api/auth/password-reset" : {
+      "post" : {
+        "operationId" : "requestPasswordReset",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Email a reset code if the address is registered",
+        "tags" : [ "password-reset-controller" ]
+      }
+    },
+    "/api/auth/password-reset/confirm" : {
+      "post" : {
+        "operationId" : "confirmPasswordReset",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Set a new password with the emailed code",
+        "tags" : [ "password-reset-controller" ]
+      }
+    },
     "/api/bookings" : {
       "get" : {
         "operationId" : "listBookings",
@@ -532,6 +590,70 @@
         "tags" : [ "demo-clock-controller" ]
       }
     },
+    "/api/sitter-profile" : {
+      "get" : {
+        "operationId" : "getSitterProfile",
+        "parameters" : [ {
+          "description" : "Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later.",
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SitterProfileView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The signed-in sitter's professional profile, if they have one",
+        "tags" : [ "sitter-profile-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveSitterProfile",
+        "parameters" : [ {
+          "description" : "Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later.",
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SitterProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SitterProfileView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Create/Update Sitter Profile",
+        "tags" : [ "sitter-profile-controller" ]
+      }
+    },
     "/api/transactions" : {
       "get" : {
         "operationId" : "listTransactions",
@@ -567,6 +689,14 @@
       "get" : {
         "operationId" : "listVerificationApplications",
         "parameters" : [ {
+          "in" : "query",
+          "name" : "pending",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
           "description" : "Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later.",
           "in" : "header",
           "name" : "X-Pawfect-Actor",
@@ -592,6 +722,347 @@
         },
         "summary" : "All applications for admins; a sitter's own applications for sitters",
         "tags" : [ "verification-controller" ]
+      },
+      "post" : {
+        "operationId" : "submitVerificationDocuments",
+        "parameters" : [ {
+          "description" : "Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later.",
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "governmentId" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  },
+                  "proofOfAddress" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "governmentId", "proofOfAddress" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerificationApplicationView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Submit Verification Documents",
+        "tags" : [ "verification-controller" ]
+      }
+    },
+    "/api/verification-applications/{id}/approve" : {
+      "post" : {
+        "operationId" : "approveVerification",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerificationApplicationView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Approve Documents",
+        "tags" : [ "verification-controller" ]
+      }
+    },
+    "/api/verification-applications/{id}/background-check" : {
+      "post" : {
+        "operationId" : "startBackgroundCheck",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BackgroundCheckRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerificationApplicationView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "verification-controller" ]
+      }
+    },
+    "/api/verification-applications/{id}/background-check/result" : {
+      "post" : {
+        "operationId" : "recordBackgroundCheckResult",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BackgroundCheckResultRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerificationApplicationView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "verification-controller" ]
+      }
+    },
+    "/api/verification-applications/{id}/reject" : {
+      "post" : {
+        "operationId" : "rejectVerification",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RejectionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerificationApplicationView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Verification Failed",
+        "tags" : [ "verification-controller" ]
+      }
+    },
+    "/api/verification-applications/{id}/request-revision" : {
+      "post" : {
+        "operationId" : "requestVerificationRevision",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RevisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerificationApplicationView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Request Revision",
+        "tags" : [ "verification-controller" ]
+      }
+    },
+    "/api/verification-applications/{id}/resubmit" : {
+      "post" : {
+        "operationId" : "resubmitVerificationDocuments",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "governmentId" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  },
+                  "proofOfAddress" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerificationApplicationView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Replace one or both documents after a revision request",
+        "tags" : [ "verification-controller" ]
+      }
+    },
+    "/api/verification-applications/{id}/start-review" : {
+      "post" : {
+        "operationId" : "startVerificationReview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerificationApplicationView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Claim a submitted application",
+        "tags" : [ "verification-controller" ]
       }
     }
   },
@@ -600,6 +1071,22 @@
       "BackgroundCheckMethod" : {
         "type" : "string",
         "enum" : [ "MANUAL", "PROVIDER" ]
+      },
+      "BackgroundCheckRequest" : {
+        "type" : "object",
+        "properties" : {
+          "method" : {
+            "$ref" : "#/components/schemas/BackgroundCheckMethod"
+          }
+        }
+      },
+      "BackgroundCheckResultRequest" : {
+        "type" : "object",
+        "properties" : {
+          "passed" : {
+            "type" : "boolean"
+          }
+        }
       },
       "BackgroundCheckStatus" : {
         "type" : "string",
@@ -770,6 +1257,24 @@
         "type" : "string",
         "enum" : [ "OWNER_WITHDREW", "OWNER_CANCELLED", "SITTER_CANCELLED", "PAYMENT_NOT_COMPLETED" ]
       },
+      "ConfirmRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "email" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "newPassword" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "code", "email", "newPassword" ]
+      },
       "DeclineReason" : {
         "type" : "string",
         "enum" : [ "SITTER_DECLINED", "DATES_UNAVAILABLE" ]
@@ -785,9 +1290,50 @@
         },
         "required" : [ "offsetMs" ]
       },
+      "DocumentKind" : {
+        "type" : "string",
+        "enum" : [ "GOVERNMENT_ID", "PROOF_OF_ADDRESS" ]
+      },
+      "DocumentView" : {
+        "type" : "object",
+        "properties" : {
+          "fileName" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/DocumentKind"
+          },
+          "mediaType" : {
+            "type" : "string"
+          },
+          "sizeBytes" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "fileName", "kind", "mediaType", "sizeBytes" ]
+      },
+      "EmailRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "email" ]
+      },
       "FailureReason" : {
         "type" : "string",
         "enum" : [ "INSUFFICIENT_FUNDS", "CARD_DECLINED", "PROVIDER_UNAVAILABLE" ]
+      },
+      "MessageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "message" : {
+            "type" : "string"
+          }
+        }
       },
       "Money" : {
         "type" : "object",
@@ -811,6 +1357,99 @@
       "PaymentSummary" : {
         "type" : "string",
         "enum" : [ "NOT_DUE", "UNPAID", "PROCESSING", "PAYMENT_FAILED", "PAID", "REFUND_PROCESSING", "REFUND_FAILED", "REFUNDED" ]
+      },
+      "PetType" : {
+        "type" : "string",
+        "enum" : [ "DOG", "CAT", "BIRD", "SMALL_ANIMAL" ]
+      },
+      "RejectionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reapplyAfter" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RevisionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "deadline" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SitterProfileRequest" : {
+        "type" : "object",
+        "properties" : {
+          "bio" : {
+            "type" : "string"
+          },
+          "districtId" : {
+            "type" : "string"
+          },
+          "nightlyRate" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "petTypes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PetType"
+            }
+          },
+          "radiusKm" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skills" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "SitterProfileView" : {
+        "type" : "object",
+        "properties" : {
+          "bio" : {
+            "type" : "string"
+          },
+          "districtId" : {
+            "type" : "string"
+          },
+          "documentsRequired" : {
+            "type" : "boolean",
+            "description" : "True until the sitter submits verification documents"
+          },
+          "nightlyRate" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "petTypes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PetType"
+            }
+          },
+          "radiusKm" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skills" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "bio", "districtId", "documentsRequired", "nightlyRate", "petTypes", "radiusKm", "skills" ]
       },
       "TransactionKind" : {
         "type" : "string",
@@ -899,7 +1538,7 @@
           "documents" : {
             "type" : "array",
             "items" : {
-              "type" : "string"
+              "$ref" : "#/components/schemas/DocumentView"
             }
           },
           "id" : {

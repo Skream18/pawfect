@@ -15,9 +15,21 @@ public final class BackgroundCheck {
     private Instant completedAt;
 
     BackgroundCheck(BackgroundCheckMethod method, Instant startedAt) {
-        this.id = UUID.randomUUID().toString();
+        this(UUID.randomUUID().toString(), method, startedAt);
+    }
+
+    private BackgroundCheck(String id, BackgroundCheckMethod method, Instant startedAt) {
+        this.id = Objects.requireNonNull(id);
         this.method = Objects.requireNonNull(method);
-        this.startedAt = startedAt;
+        this.startedAt = Objects.requireNonNull(startedAt);
+    }
+
+    public static BackgroundCheck reconstitute(String id, BackgroundCheckMethod method, BackgroundCheckStatus status,
+                                               Instant startedAt, Instant completedAt) {
+        BackgroundCheck check = new BackgroundCheck(id, method, startedAt);
+        check.status = status;
+        check.completedAt = completedAt;
+        return check;
     }
 
     void record(boolean passed, Instant now) {
