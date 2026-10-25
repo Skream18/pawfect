@@ -2,10 +2,9 @@ import { useState, useRef, type FormEvent, type ChangeEvent } from 'react'
 import { readEvidence, MAX_EVIDENCE_FILES } from './evidence'
 import { EvidenceList } from './EvidenceList'
 import type { EvidenceAttachment } from './types'
-import { mockMode } from '../api/client'
 import type { Actor } from '../api/errors'
 import { Button } from '../components/Button'
-import { moderation } from './mock'
+import { moderation, moderationAvailable } from './mock'
 import { reportReasons, type ReportReason } from './types'
 
 export function ReportButton({ actor, reviewId, userId }: { actor: Actor; reviewId?: string; userId?: string }) {
@@ -36,7 +35,7 @@ export function ReportButton({ actor, reviewId, userId }: { actor: Actor; review
     } catch (e) { setError((e as Error).message) }
     finally { readingRef.current = false; setReading(false) }
   }
-  if (!mockMode || actor.role === 'ADMIN') return null
+  if (!moderationAvailable || actor.role === 'ADMIN') return null
   if (sent) return <p role="status" className="t-small">Report sent. You can follow the outcome in My reports.</p>
   async function submit(e: FormEvent) {
     e.preventDefault()

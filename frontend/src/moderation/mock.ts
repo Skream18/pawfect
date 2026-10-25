@@ -1,3 +1,5 @@
+// Reporting remains unavailable in the live UI until its backend endpoints are implemented.
+export const moderationAvailable = false
 // Browser-only adapter. Move these rules behind authenticated endpoints for production.
 import { ApiError, type Actor } from '../api/errors'
 import { validateEvidence } from './evidence'

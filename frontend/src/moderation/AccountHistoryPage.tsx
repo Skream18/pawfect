@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { moderation } from './mock'
+import { moderation, moderationAvailable } from './mock'
 import { useActor } from '../app/useActor'
 import { useApi } from '../api/useApi'
-import { mockMode } from '../api/client'
 import { Loader } from '../components/Loader'
 import { moment } from '../lib/format'
 import type { ActivityKind } from './history'
@@ -13,7 +12,7 @@ export default function AccountHistoryPage() {
   const actor = useActor()
   const [filter, setFilter] = useState<ActivityKind | ''>('')
   const { data, error } = useApi(() => moderation.history(actor, id), [actor.userId, id])
-  if (!mockMode) return <p>Account history is available in frontend mock mode.</p>
+  if (!moderationAvailable) return <p>Account history is not connected yet. Its backend endpoints are being built.</p>
   if (error) return <p className="error-text" role="alert">{error.message}</p>
   if (!data) return <Loader label="Loading account history" />
   const activities = data.activities.filter(event => !filter || event.kind === filter)

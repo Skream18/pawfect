@@ -23,10 +23,9 @@ const ACTION_PATHS: Partial<Record<BookingAction, string>> = {
 // says so after every change it makes, when another tab makes one, and every few seconds, so a sitter's accept
 // shows up on the owner's screen without a refresh.
 
-const mockMode = import.meta.env.VITE_API_MODE === 'mock'
 const POLL_MS = 5_000
 const listeners = new Set<() => void>()
-const channel = mockMode || typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('pawfect-backend')
+const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('pawfect-backend')
 
 const emit = () => listeners.forEach((listener) => listener())
 
@@ -36,10 +35,10 @@ function changed() {
 }
 
 channel?.addEventListener('message', emit)
-if (!mockMode) document.addEventListener('visibilitychange', () => {
+document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') emit()
 })
-if (!mockMode) setInterval(() => {
+setInterval(() => {
   if (document.visibilityState !== 'visible' || listeners.size === 0) return
   void keepClockInStep()
   emit()

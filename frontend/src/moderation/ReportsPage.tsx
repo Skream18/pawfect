@@ -1,14 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { EvidenceList } from './EvidenceList'
-import { mockMode } from '../api/client'
 import { useApi } from '../api/useApi'
 import { useActor } from '../app/useActor'
 import { usePeople } from '../app/usePeople'
 import { Button } from '../components/Button'
 import { Loader } from '../components/Loader'
 import { moment } from '../lib/format'
-import { moderation } from './mock'
+import { moderation, moderationAvailable } from './mock'
 import { reportReasons, type Report, type Resolution } from './types'
 
 function ReportCard({ report }: { report: Report }) {
@@ -57,7 +56,7 @@ export default function ReportsPage() {
   const actor = useActor()
   const [tab, setTab] = useState<'PENDING'|'RESOLVED'>('PENDING')
   const { data, error } = useApi(() => moderation.list(actor), [actor.userId])
-  if (!mockMode) return <p>Reporting is available in frontend mock mode while its backend is being built.</p>
+  if (!moderationAvailable) return <p>Reporting is not connected yet. Its backend endpoints are being built.</p>
   if (error) return <p role="alert" className="error-text">{error.message}</p>
   if (!data) return <Loader label="Loading reports" />
   const reports = data.filter(r => r.status === tab)
