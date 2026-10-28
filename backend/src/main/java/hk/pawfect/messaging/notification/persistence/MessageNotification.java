@@ -3,6 +3,8 @@ package hk.pawfect.messaging.notification.persistence;
 import java.time.Instant;
 
 import hk.pawfect.messaging.persistence.Message;
+import hk.pawfect.messaging.persistence.PhotoMessage;
+import hk.pawfect.messaging.persistence.VideoMessage;
 import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
@@ -28,7 +30,7 @@ public class MessageNotification extends Notification {
     public MessageNotification(String notificationId, Message message, Instant sentAt) {
         super(notificationId, message.getReceiverId(), sentAt);
         this.messageId = message.getId();
-        this.preview = previewOf(message.getText());
+        this.preview = previewOfMessage(message);
     }
 
     // Text up to 80 characters is used as it is. Longer text is cut to 80, ending with "...". Empty text becomes "New message".
@@ -41,6 +43,19 @@ public class MessageNotification extends Notification {
             return trimmed;
         }
         return trimmed.substring(0, PREVIEW_LENGTH - 3) + "...";
+    }
+
+    // The preview for any kind of message: its text, or what was sent for media (which has no text).
+    static String previewOfMessage(Message message) {
+        if (message instanceof PhotoMessage photo) {
+            int count = photo.getAttachments().size();
+            return count == 1 ? "Sent a photo" : "Sent " + count + " photos";
+        }
+        if (message instanceof VideoMessage video) {
+            int count = video.getAttachments().size();
+            return count == 1 ? "Sent a video" : "Sent " + count + " videos";
+        }
+        return previewOf(message.getText());
     }
 
     public String getMessageId() {

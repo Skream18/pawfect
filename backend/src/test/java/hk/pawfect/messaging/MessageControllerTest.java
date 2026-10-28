@@ -193,6 +193,107 @@ class MessageControllerTest {
         assertTrue(notifications.notificationsFor(sitter).isEmpty());
     }
 
+    // TC-MSG-81: POST media with a photo saves it and answers with its attachments (a photo has no duration).
+    @Test
+    void postMediaPhotoReturnsTheSavedMessageWithItsAttachments() throws Exception {
+        String bookingId = requestBooking(newSitter());
+
+        sendMedia(bookingId, OWNER, photoBody("photo-1.jpg", 250))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").isNotEmpty())
+                .andExpect(jsonPath("$.bookingId").value(bookingId))
+                .andExpect(jsonPath("$.fromUserId").value("mei"))
+                .andExpect(jsonPath("$.kind").value("PHOTO"))
+                .andExpect(jsonPath("$.attachments", hasSize(1)))
+                .andExpect(jsonPath("$.attachments[0].fileUrl").value("photo-1.jpg"))
+                .andExpect(jsonPath("$.attachments[0].fileType").value("PHOTO"))
+                .andExpect(jsonPath("$.attachments[0].fileSizeKb").value(250))
+                .andExpect(jsonPath("$.durationSeconds").doesNotExist());
+    }
+
+    // TC-MSG-82: POST media with a video (sent by the sitter) answers with its attachment and duration.
+    @Test
+    void postMediaVideoReturnsTheSavedMessageWithItsDuration() throws Exception {
+        String sitter = newSitter();
+        String bookingId = requestBooking(sitter);
+
+        sendMedia(bookingId, "SITTER:" + sitter, videoBody("clip-1.mp4", 5000, 12))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fromUserId").value(sitter))
+                .andExpect(jsonPath("$.kind").value("VIDEO"))
+                .andExpect(jsonPath("$.attachments[0].fileUrl").value("clip-1.mp4"))
+                .andExpect(jsonPath("$.durationSeconds").value(12));
+    }
+
+    // TC-MSG-83: the history returns text, photo and video messages together, in order, with the right shapes.
+    @Test
+    void historyContainsTextPhotoAndVideoMessages() throws Exception {
+        String sitter = newSitter();
+        String bookingId = requestBooking(sitter);
+        send(bookingId, OWNER, "look").andExpect(status().isOk());
+        sendMedia(bookingId, OWNER, photoBody("photo-1.jpg", 250)).andExpect(status().isOk());
+        sendMedia(bookingId, "SITTER:" + sitter, videoBody("clip-1.mp4", 5000, 12)).andExpect(status().isOk());
+
+        mvc.perform(get("/api/bookings/{id}/messages", bookingId).header(ActorResolver.HEADER, OWNER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$[0].kind").value("TEXT"))
+                .andExpect(jsonPath("$[0].attachments", hasSize(0)))
+                .andExpect(jsonPath("$[1].kind").value("PHOTO"))
+                .andExpect(jsonPath("$[1].attachments[0].fileUrl").value("photo-1.jpg"))
+                .andExpect(jsonPath("$[2].kind").value("VIDEO"))
+                .andExpect(jsonPath("$[2].durationSeconds").value(12));
+    }
+
+    // TC-MSG-84: bad media is a 400 with a readable explanation.
+    @Test
+    void badMediaIsBadRequest() throws Exception {
+        String bookingId = requestBooking(newSitter());
+
+        sendMedia(bookingId, OWNER, Map.of("fileType", "PHOTO", "files", List.of()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Choose a photo first."));
+        sendMedia(bookingId, OWNER, Map.of("files", List.of(Map.of("fileUrl", "p.jpg", "fileSizeKb", 100))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Choose a photo or a video."));
+        sendMedia(bookingId, OWNER, photoBody("big.jpg", 20 * 1024 + 1))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("A photo can be at most 20 MB."));
+        sendMedia(bookingId, OWNER,
+                Map.of("fileType", "VIDEO", "files", List.of(Map.of("fileUrl", "v.mp4", "fileSizeKb", 100))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("A video must be longer than 0 seconds."));
+    }
+
+    // TC-MSG-85: media follows the same who/when rules as text: a stranger gets 404, and after cancellation it is a 409.
+    @Test
+    void mediaFollowsTheSameWhoAndWhenRulesAsText() throws Exception {
+        String bookingId = requestBooking(newSitter());
+
+        sendMedia(bookingId, OTHER_OWNER, photoBody("p.jpg", 100)).andExpect(status().isNotFound());
+
+        mvc.perform(post("/api/bookings/{id}/cancel", bookingId).header(ActorResolver.HEADER, OWNER))
+                .andExpect(status().isOk());
+        sendMedia(bookingId, OWNER, photoBody("p.jpg", 100))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Messages are read-only now that this booking has ended."));
+    }
+
+    // TC-MSG-86: sending a photo notifies the receiver, and the notification says "Sent a photo".
+    @Test
+    void sendingAPhotoNotifiesTheReceiver() throws Exception {
+        String sitter = newSitter();
+        String bookingId = requestBooking(sitter);
+
+        sendMedia(bookingId, OWNER, photoBody("photo-1.jpg", 250)).andExpect(status().isOk());
+
+        List<Notification> forSitter = notifications.notificationsFor(sitter);
+        assertEquals(1, forSitter.size());
+        MessageNotification notification = assertInstanceOf(MessageNotification.class, forSitter.get(0));
+        assertEquals("Sent a photo", notification.getPreview());
+        assertEquals(DeliveryStatus.DELIVERED, notification.getDeliveryStatus());
+    }
+
     // ---- Helpers -----------------------------------------------------------------------------------------
 
     // A new sitter id (without the "SITTER:" prefix) for every test.
@@ -234,5 +335,22 @@ class MessageControllerTest {
         return notifications.notificationsFor(userId).stream()
                 .filter(n -> n instanceof MessageNotification m && messageId.equals(m.getMessageId()))
                 .findFirst();
+    }
+
+    // POST /api/bookings/{id}/messages/media as the given actor, with the given JSON body.
+    private ResultActions sendMedia(String bookingId, String actor, Map<String, Object> body) throws Exception {
+        return mvc.perform(post("/api/bookings/{id}/messages/media", bookingId)
+                .header(ActorResolver.HEADER, actor)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body)));
+    }
+
+    private static Map<String, Object> photoBody(String url, int sizeKb) {
+        return Map.of("fileType", "PHOTO", "files", List.of(Map.of("fileUrl", url, "fileSizeKb", sizeKb)));
+    }
+
+    private static Map<String, Object> videoBody(String url, int sizeKb, int seconds) {
+        return Map.of("fileType", "VIDEO", "files", List.of(Map.of("fileUrl", url, "fileSizeKb", sizeKb)),
+                "durationSeconds", seconds);
     }
 }

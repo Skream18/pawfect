@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import hk.pawfect.api.ActorResolver;
+import hk.pawfect.messaging.command.CmdSendMediaMessage;
 import hk.pawfect.messaging.command.CmdSendTextMessage;
 import hk.pawfect.messaging.command.Invoker;
 import hk.pawfect.messaging.notification.NotificationService;
@@ -74,6 +75,20 @@ public class MessageController {
         // clock.instant() is "now" for this app (real time plus any demo offset).
         Message saved = invoker.execute(
             new CmdSendTextMessage(messages, notifications, actor, bookingId, request.text(), clock.instant()));
+        return MessageView.of(saved);
+    }
+
+    // POST /api/bookings/{bookingId}/messages/media with body {"fileType": "PHOTO", "files": [...], "durationSeconds": 12}
+    // -> the saved message. No file is uploaded: the files are only labels and sizes.
+    @PostMapping("/media")
+    @Operation(operationId = "sendBookingMediaMessage", summary = "Send Photo or Video Message")
+    public MessageView sendMedia(
+            @PathVariable String bookingId,
+            @RequestBody MediaMessageCreateRequest request,
+            @Parameter(description = ActorResolver.HEADER_DESCRIPTION) @RequestHeader(ActorResolver.HEADER) String actorHeader) {
+        Actor actor = actors.parse(actorHeader);
+        Message saved = invoker.execute(new CmdSendMediaMessage(messages, notifications, actor, bookingId,
+                request.fileType(), request.files(), request.durationSeconds(), clock.instant()));
         return MessageView.of(saved);
     }
 }
