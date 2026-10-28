@@ -22,8 +22,13 @@ import hk.pawfect.messaging.command.CmdSendTextMessage;
 import hk.pawfect.messaging.command.Invoker;
 import hk.pawfect.messaging.notification.NotificationService;
 import hk.pawfect.messaging.persistence.ConversationRepository;
+import hk.pawfect.messaging.persistence.MediaAttachment;
+import hk.pawfect.messaging.persistence.MediaType;
 import hk.pawfect.messaging.persistence.Message;
+import hk.pawfect.messaging.persistence.MessageRepository;
+import hk.pawfect.messaging.persistence.PhotoMessage;
 import hk.pawfect.messaging.persistence.TextMessage;
+import hk.pawfect.messaging.persistence.VideoMessage;
 import hk.pawfect.payment.PaymentMethod;
 import hk.pawfect.shared.Actor;
 import hk.pawfect.shared.HongKong;
@@ -54,6 +59,9 @@ class MessageServiceTest {
 
     @Autowired
     private NotificationService notifications;
+
+    @Autowired
+    private MessageRepository messageRepository;
 
     // Fixed people. Mei is the owner in every test; each test gets a fresh sitter.
     private static final Actor OWNER = Actor.owner("mei");
@@ -350,6 +358,39 @@ class MessageServiceTest {
         TextMessage sent = messages.sendText(sitter, booking.id(), "Hello", Instant.now());
 
         assertEquals("mei", sent.getReceiverId());
+    }
+
+    // TC-MSG-68: photo and video messages (with their attachments) saved in the database come back from the history
+    // as their own types, in time order, next to text messages. (They are saved straight through the repository
+    // because there is no service method to send media yet.)
+    @Test
+    void historyReturnsTextPhotoAndVideoMessagesWithTheirAttachments() {
+        Actor sitter = newSitter();
+        Booking booking = newBooking(sitter);
+        Instant base = Instant.now();
+        messageRepository.save(new TextMessage(UUID.randomUUID().toString(), booking.id(), "c1",
+                "mei", sitter.userId(), "look at Bao", base));
+        messageRepository.save(new PhotoMessage(UUID.randomUUID().toString(), booking.id(), "c1",
+                "mei", sitter.userId(),
+                List.of(new MediaAttachment(UUID.randomUUID().toString(), "photo-1.jpg", MediaType.PHOTO, 250, base, "mei"),
+                        new MediaAttachment(UUID.randomUUID().toString(), "photo-2.jpg", MediaType.PHOTO, 300, base, "mei")),
+                base.plusSeconds(1)));
+        messageRepository.save(new VideoMessage(UUID.randomUUID().toString(), booking.id(), "c1",
+                sitter.userId(), "mei",
+                List.of(new MediaAttachment(UUID.randomUUID().toString(), "clip-1.mp4", MediaType.VIDEO, 5000, base, sitter.userId())),
+                12, base.plusSeconds(2)));
+
+        List<Message> history = messages.history(OWNER, booking.id());
+
+        assertEquals(3, history.size());
+        assertInstanceOf(TextMessage.class, history.get(0));
+        PhotoMessage photo = assertInstanceOf(PhotoMessage.class, history.get(1));
+        assertEquals(List.of("photo-1.jpg", "photo-2.jpg"),
+                photo.getAttachments().stream().map(MediaAttachment::getUrl).sorted().toList());
+        VideoMessage video = assertInstanceOf(VideoMessage.class, history.get(2));
+        assertEquals("clip-1.mp4", video.getAttachments().get(0).getUrl());
+        assertEquals(12, video.getDurationSeconds());
+        assertEquals(MessageKind.VIDEO, video.getKind());
     }
 
     // ---- Helpers (set-up code shared by the tests) -------------------------------------------------------
