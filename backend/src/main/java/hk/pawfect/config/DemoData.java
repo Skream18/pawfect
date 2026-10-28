@@ -25,7 +25,7 @@ import java.util.List;
 
 /** Example bookings and applications in every interesting state, until there's a database. */
 @Component
-@Profile("!test")
+@Profile("!test & !live")
 public class DemoData implements ApplicationRunner {
 
     private final BookingRepository bookings;

@@ -34,3 +34,6 @@ build/
 
 ### Environment ###
 .env
+
+# Local database artifacts (never commit user data).
+data/

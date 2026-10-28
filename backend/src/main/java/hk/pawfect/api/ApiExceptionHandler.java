@@ -1,4 +1,6 @@
 package hk.pawfect.api;
+import hk.pawfect.review.review.ReviewProblem;
+
 
 import hk.pawfect.booking.BookingNotFoundException;
 import hk.pawfect.booking.SitterUnavailableException;
@@ -11,6 +13,16 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+    @ExceptionHandler(hk.pawfect.review.review.ReviewProblem.class)
+    ProblemDetail reviewProblem(hk.pawfect.review.review.ReviewProblem e) {
+        return ProblemDetail.forStatusAndDetail(e.getStatusCode(), e.getReason());
+    }
+
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    ProblemDetail duplicate(org.springframework.dao.DataIntegrityViolationException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "This operation conflicts with an existing record.");
+    }
+
 
     @ExceptionHandler(IllegalTransitionException.class)
     ProblemDetail illegalTransition(IllegalTransitionException e) {

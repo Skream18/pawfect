@@ -1,0 +1,32 @@
+package hk.pawfect.review.account;
+import hk.pawfect.review.notification.EmailJobEntity;
+import hk.pawfect.review.notification.EmailJobRepository;
+import hk.pawfect.review.notification.MessageEntity;
+import hk.pawfect.review.notification.MessageReadEntity;
+import hk.pawfect.review.notification.MessageReadRepository;
+import hk.pawfect.review.notification.MessageRepository;
+import hk.pawfect.review.notification.NotificationText;
+import hk.pawfect.review.report.ReportRepository;
+import hk.pawfect.review.review.ReviewProblem;
+import hk.pawfect.review.review.ReviewViews;
+
+import hk.pawfect.shared.*;import hk.pawfect.booking.BookingRepository;import org.springframework.stereotype.Service;import org.springframework.transaction.annotation.Transactional;import java.time.Clock;import java.util.*;import static hk.pawfect.review.review.ReviewViews.*;
+@Service public class AccountOverviewService {
+ private final MessageRepository messages;private final EmailJobRepository jobs;private final MessageReadRepository reads;private final AccountStatus status;private final AccountDirectory directory;private final AccountRepository accounts;private final ReportRepository reports;private final Clock clock;
+ public AccountOverviewService(MessageRepository messages,EmailJobRepository jobs,MessageReadRepository reads,AccountStatus status,AccountDirectory directory,AccountRepository accounts,ReportRepository reports,Clock clock){this.messages=messages;this.jobs=jobs;this.reads=reads;this.status=status;this.directory=directory;this.accounts=accounts;this.reports=reports;this.clock=clock;}
+ @Transactional(readOnly=true) public AccountView account(Actor actor){
+  var visible=messages.findVisibleTo(actor.userId());var ids=visible.stream().map(m->m.id).toList();var deliveries=new HashMap<String,EmailJobEntity>();if(!ids.isEmpty())for(var j:jobs.findByMessageIdIn(ids))deliveries.put(j.messageId,j);
+  var read=new HashMap<String,java.time.Instant>();for(var r:reads.findByUserId(actor.userId()))read.put(r.messageId,r.readAt);
+  return new AccountView(status.suspended(actor.userId()),visible.stream().map(m->{var j=deliveries.get(m.id);return new NoticeView(m.id,m.userId,text(m),m.createdAt,j==null?"NOT_REQUESTED":j.status,j==null?0:j.attempts,m.reviewId,m.senderUserId,read.get(m.id));}).toList());
+ }
+ private String text(MessageEntity m){if(!m.text.startsWith("Report outcome: "))return m.text;return reports.findById(m.reportId).filter(r->r.resolution!=null).map(r->NotificationText.format(r,m.userId,directory.find(m.userId).name())).orElse(m.text);}
+ @Transactional public void markRead(Actor actor,ReadRequest input){
+  if(input==null||input.messageIds()==null||input.messageIds().size()>100)throw ReviewProblem.bad("Provide at most 100 message IDs.");
+  var ids=new TreeSet<String>();for(String id:input.messageIds()){if(id==null||id.isBlank())throw ReviewProblem.bad("Invalid message ID.");ids.add(id);}
+  for(String id:ids){var m=messages.lockById(id).orElseThrow(()->ReviewProblem.missing("Message not found."));if(!m.userId.equals(actor.userId())&&!actor.userId().equals(m.senderUserId))throw ReviewProblem.forbidden("This message is private.");
+   if(actor.userId().equals(m.senderUserId))continue;String key=java.util.UUID.nameUUIDFromBytes((actor.userId().length()+":"+actor.userId()+m.id).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+   if(!reads.existsById(key)){var r=new MessageReadEntity();r.id=key;r.messageId=id;r.userId=actor.userId();r.readAt=clock.instant();reads.saveAndFlush(r);}
+  }
+ }
+ @Transactional(readOnly=true) public List<Person> accounts(Actor actor){status.requireAdmin(actor);var people=directory.all();var suspended=new HashSet<String>();for(var a:accounts.findAllById(people.stream().map(AccountDirectory.Entry::id).toList()))if(a.suspended)suspended.add(a.id);return people.stream().map(e->new Person(e.id(),e.name(),e.role(),suspended.contains(e.id()))).toList();}
+}

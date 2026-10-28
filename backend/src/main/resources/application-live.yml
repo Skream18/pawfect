@@ -1,0 +1,5 @@
+# Shared database: never seed demo records or update its schema at startup.
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate

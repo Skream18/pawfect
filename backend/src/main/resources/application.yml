@@ -15,7 +15,7 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     properties:
       hibernate:
         jdbc:
@@ -33,3 +33,6 @@ springdoc:
     path: /v3/api-docs
   writer-with-default-pretty-printer: true
   writer-with-order-by-keys: true
+
+# SMTP and recipient addresses are server-side only. Missing settings leave email queued.
+# Environment variables map directly to these properties via Spring relaxed binding.
