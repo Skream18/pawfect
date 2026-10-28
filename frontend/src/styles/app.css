@@ -811,3 +811,28 @@
     min-height: 40px;
   }
 }
+
+@layer components {
+  .sitter-review-row { position: relative; }
+  .review-rating-row { display: flex; align-items: center; min-height: 36px; padding-inline-end: 44px; }
+  .review-report-flag {
+    position: absolute;
+    inset-block-start: var(--s-4);
+    inset-inline-end: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--kiln);
+    cursor: pointer;
+    transition: background-color 160ms ease;
+  }
+  .review-report-flag:hover,
+  .review-report-flag[aria-expanded="true"] { background: color-mix(in srgb, var(--kiln) 10%, transparent); }
+  .review-report-flag:focus-visible { outline: 2px solid var(--kiln); outline-offset: 2px; }
+}

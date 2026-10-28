@@ -10,6 +10,190 @@
     "description" : "Generated server url"
   } ],
   "paths" : {
+    "/api/account/messages/read" : {
+      "post" : {
+        "operationId" : "read",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReadRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/account/status" : {
+      "get" : {
+        "operationId" : "account",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/admin/accounts" : {
+      "get" : {
+        "operationId" : "accounts",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Person"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/admin/accounts/{id}/history" : {
+      "get" : {
+        "operationId" : "history",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/History"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/admin/email/status" : {
+      "get" : {
+        "operationId" : "emailStatus",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailSetup"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/admin/email/test/{userId}" : {
+      "post" : {
+        "operationId" : "testEmail",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "note",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : ""
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestEmailResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
     "/api/bookings" : {
       "get" : {
         "operationId" : "listBookings",
@@ -374,8 +558,39 @@
       }
     },
     "/api/bookings/{id}/review" : {
+      "get" : {
+        "operationId" : "review",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingReview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      },
       "post" : {
-        "operationId" : "markBookingReviewed",
+        "operationId" : "submitBookingReview",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -391,6 +606,16 @@
             "type" : "string"
           }
         } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "200" : {
             "content" : {
@@ -403,7 +628,7 @@
             "description" : "OK"
           }
         },
-        "summary" : "Records that the owner left a review; the review itself is stored by §3.5",
+        "summary" : "Permanently submit the owner review for a completed booking",
         "tags" : [ "booking-controller" ]
       }
     },
@@ -532,6 +757,315 @@
         "tags" : [ "demo-clock-controller" ]
       }
     },
+    "/api/reports" : {
+      "get" : {
+        "operationId" : "reports",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReportView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      },
+      "post" : {
+        "operationId" : "report",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/reports/evidence/{id}" : {
+      "get" : {
+        "operationId" : "evidence",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/reports/page" : {
+      "get" : {
+        "operationId" : "reportPage",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        }, {
+          "in" : "query",
+          "name" : "targetUserId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/reports/{id}/followups" : {
+      "get" : {
+        "operationId" : "followups",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FollowupPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      },
+      "post" : {
+        "operationId" : "addFollowup",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FollowupRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FollowupView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/reports/{id}/resolve" : {
+      "post" : {
+        "operationId" : "resolve",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResolveRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/sitters/{id}/reviews" : {
+      "get" : {
+        "operationId" : "summary",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Summary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
     "/api/transactions" : {
       "get" : {
         "operationId" : "listTransactions",
@@ -597,6 +1131,43 @@
   },
   "components" : {
     "schemas" : {
+      "AccountView" : {
+        "type" : "object",
+        "properties" : {
+          "notices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NoticeView"
+            }
+          },
+          "suspended" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "notices", "suspended" ]
+      },
+      "Activity" : {
+        "type" : "object",
+        "properties" : {
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "details" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "at", "details", "id", "kind", "title" ]
+      },
       "BackgroundCheckMethod" : {
         "type" : "string",
         "enum" : [ "MANUAL", "PROVIDER" ]
@@ -682,6 +1253,18 @@
           }
         },
         "required" : [ "nights", "serviceFee", "subtotal", "total" ]
+      },
+      "BookingReview" : {
+        "type" : "object",
+        "properties" : {
+          "review" : {
+            "$ref" : "#/components/schemas/ReviewView"
+          },
+          "reviewRecorded" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "reviewRecorded" ]
       },
       "BookingStatus" : {
         "type" : "string",
@@ -785,9 +1368,150 @@
         },
         "required" : [ "offsetMs" ]
       },
+      "EmailSetup" : {
+        "type" : "object",
+        "properties" : {
+          "configured" : {
+            "type" : "boolean"
+          },
+          "guidance" : {
+            "type" : "string"
+          }
+        }
+      },
+      "EvidenceInput" : {
+        "type" : "object",
+        "properties" : {
+          "dataUrl" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        }
+      },
+      "EvidenceView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name", "size", "type" ]
+      },
       "FailureReason" : {
         "type" : "string",
         "enum" : [ "INSUFFICIENT_FUNDS", "CARD_DECLINED", "PROVIDER_UNAVAILABLE" ]
+      },
+      "FollowupPage" : {
+        "type" : "object",
+        "properties" : {
+          "evidenceCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FollowupView"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "evidenceCount", "hasNext", "items", "total" ]
+      },
+      "FollowupRequest" : {
+        "type" : "object",
+        "properties" : {
+          "clientRequestId" : {
+            "type" : "string"
+          },
+          "evidence" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EvidenceInput"
+            }
+          },
+          "text" : {
+            "type" : "string"
+          }
+        }
+      },
+      "FollowupView" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "evidence" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EvidenceView"
+            }
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "evidence", "id", "text" ]
+      },
+      "History" : {
+        "type" : "object",
+        "properties" : {
+          "activities" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Activity"
+            }
+          },
+          "bookingCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "limitations" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "person" : {
+            "$ref" : "#/components/schemas/Person"
+          },
+          "role" : {
+            "type" : "string"
+          },
+          "suspended" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "activities", "bookingCount", "limitations", "person", "role", "suspended" ]
       },
       "Money" : {
         "type" : "object",
@@ -804,6 +1528,42 @@
         },
         "required" : [ "amountMinor", "currency" ]
       },
+      "NoticeView" : {
+        "type" : "object",
+        "properties" : {
+          "attempts" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "emailStatus" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "readAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "reviewId" : {
+            "type" : "string"
+          },
+          "senderUserId" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "attempts", "createdAt", "emailStatus", "id", "text", "userId" ]
+      },
       "PaymentMethod" : {
         "type" : "string",
         "enum" : [ "CARD", "WECHAT_PAY" ]
@@ -811,6 +1571,275 @@
       "PaymentSummary" : {
         "type" : "string",
         "enum" : [ "NOT_DUE", "UNPAID", "PROCESSING", "PAYMENT_FAILED", "PAID", "REFUND_PROCESSING", "REFUND_FAILED", "REFUNDED" ]
+      },
+      "Person" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string"
+          },
+          "suspended" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "name", "role", "suspended" ]
+      },
+      "ReadRequest" : {
+        "type" : "object",
+        "properties" : {
+          "messageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "Reason" : {
+        "type" : "string",
+        "enum" : [ "SERVICE_DISPUTE", "SAFETY_VIOLATION", "CONTENT_VIOLATION" ]
+      },
+      "ReportPage" : {
+        "type" : "object",
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReportView"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pendingCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "resolvedCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "pendingCount", "resolvedCount", "size", "total" ]
+      },
+      "ReportRequest" : {
+        "type" : "object",
+        "properties" : {
+          "details" : {
+            "type" : "string"
+          },
+          "evidence" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EvidenceInput"
+            }
+          },
+          "reason" : {
+            "$ref" : "#/components/schemas/Reason"
+          },
+          "reviewId" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ReportView" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "decision" : {
+            "type" : "string"
+          },
+          "details" : {
+            "type" : "string"
+          },
+          "evidence" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EvidenceView"
+            }
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reason" : {
+            "$ref" : "#/components/schemas/Reason"
+          },
+          "reportedUserId" : {
+            "type" : "string"
+          },
+          "reporterId" : {
+            "type" : "string"
+          },
+          "reporterName" : {
+            "type" : "string"
+          },
+          "resolution" : {
+            "$ref" : "#/components/schemas/Resolution"
+          },
+          "resolvedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "resolvedBy" : {
+            "type" : "string"
+          },
+          "reviewId" : {
+            "type" : "string"
+          },
+          "reviewRemoved" : {
+            "type" : "boolean"
+          },
+          "reviewText" : {
+            "type" : "string"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "targetName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "details", "evidence", "id", "reason", "reportedUserId", "reporterId", "reporterName", "reviewRemoved", "status", "targetName" ]
+      },
+      "Resolution" : {
+        "type" : "string",
+        "enum" : [ "DISMISS", "REMOVE_REVIEW", "WARN", "SUSPEND" ]
+      },
+      "ResolveRequest" : {
+        "type" : "object",
+        "properties" : {
+          "decision" : {
+            "type" : "string"
+          },
+          "removeReview" : {
+            "type" : "boolean"
+          },
+          "resolution" : {
+            "$ref" : "#/components/schemas/Resolution"
+          }
+        }
+      },
+      "ReviewRequest" : {
+        "type" : "object",
+        "properties" : {
+          "comment" : {
+            "type" : "string"
+          },
+          "rating" : {
+            "type" : "string",
+            "maximum" : 5,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "rating" ]
+      },
+      "ReviewView" : {
+        "type" : "object",
+        "properties" : {
+          "bookingId" : {
+            "type" : "string"
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "ownerName" : {
+            "type" : "string"
+          },
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "removedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "sitterId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "bookingId", "createdAt", "id", "ownerName", "rating", "sitterId" ]
+      },
+      "Status" : {
+        "type" : "string",
+        "enum" : [ "PENDING", "RESOLVED" ]
+      },
+      "Summary" : {
+        "type" : "object",
+        "properties" : {
+          "averageRating" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "reviewCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reviews" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewView"
+            }
+          },
+          "sitterId" : {
+            "type" : "string"
+          },
+          "suspended" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "reviewCount", "reviews", "sitterId", "suspended" ]
+      },
+      "TestEmailResult" : {
+        "type" : "object",
+        "properties" : {
+          "message" : {
+            "type" : "string"
+          },
+          "messageId" : {
+            "type" : "string"
+          },
+          "smtpResponse" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        }
       },
       "TransactionKind" : {
         "type" : "string",

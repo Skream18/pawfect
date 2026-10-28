@@ -136,6 +136,40 @@
     outline-color: var(--bone);
   }
 
+  /* Warm secondary actions for report and evidence controls. */
+  .btn-brand {
+    --btn-wipe: var(--kiln);
+    align-self: flex-start;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 10px 16px;
+    border: 1px solid color-mix(in srgb, var(--kiln) 35%, var(--paper));
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--kiln) 8%, var(--paper));
+    color: var(--kiln);
+    font-size: 14px;
+    line-height: 1.4;
+    text-align: left;
+    box-shadow: 0 2px 5px rgb(169 84 47 / 5%);
+    transition: color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  }
+  .btn-brand:hover {
+    border-color: var(--kiln);
+    color: var(--paper);
+    box-shadow: 0 3px 8px rgb(169 84 47 / 14%);
+  }
+  .btn-brand[aria-expanded="true"] {
+    --btn-wipe: var(--kiln-hover);
+    background: var(--kiln);
+    border-color: var(--kiln);
+    color: var(--paper);
+  }
+  .btn-brand:focus-visible {
+    outline: 2px solid var(--kiln);
+    outline-offset: 3px;
+  }
+  .btn-brand svg { flex-shrink: 0; }
+
   /* Links */
   .link {
     color: inherit;

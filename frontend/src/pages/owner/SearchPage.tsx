@@ -1,3 +1,4 @@
+import { Stars } from '../../booking/ReviewSection'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../api/client'
 import { petTypeLabel } from '../../api/labels'
@@ -12,7 +13,7 @@ import { stayDates, wholeMoney } from '../../lib/format'
 const districtName = (id: string) => DISTRICTS.find((d) => d.id === id)?.name ?? id
 
 function ratingLine(s: SitterProfileView) {
-  if (s.averageRating !== undefined) return `${s.averageRating.toFixed(1)} from ${s.reviewCount} reviews`
+  if (s.averageRating !== undefined) return <span style={{display: 'inline-flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap'}}><Stars rating={s.averageRating} /><span>{s.averageRating.toFixed(1)} rating from {s.reviewCount} reviews</span></span>
   return 'New on Pawfect. Ratings show after 3 stays.'
 }
 

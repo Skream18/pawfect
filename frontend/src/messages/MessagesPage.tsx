@@ -11,7 +11,7 @@ import { ConversationThread } from './ConversationThread'
 
 function ConversationRow({ c, to, mine }: { c: ConversationView; to: string; mine: boolean }) {
   const people = usePeople()
-  const name = people.full(c.otherUserId)
+  const name = c.otherUserId === 'pawfect' ? 'Pawfect' : people.full(c.otherUserId)
   const unread = c.unreadCount > 0
   return (
     <NavLink to={to} className="inbox-row" data-unread={unread}>

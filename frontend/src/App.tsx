@@ -63,8 +63,8 @@ export default function App() {
             <Route index element={<ApprovedOnly><SitterDashboard /></ApprovedOnly>} />
             <Route path="calendar" element={<ApprovedOnly><CalendarPage /></ApprovedOnly>} />
             <Route path="earnings" element={<ApprovedOnly><EarningsPage /></ApprovedOnly>} />
-            <Route path="messages" element={<ApprovedOnly><MessagesPage /></ApprovedOnly>} />
-            <Route path="messages/:conversationId" element={<ApprovedOnly><MessagesPage /></ApprovedOnly>} />
+            <Route path="messages" element={<MessagesPage />} />
+            <Route path="messages/:conversationId" element={<MessagesPage />} />
             <Route path="bookings/:id" element={<SitterBookingPage />} />
             <Route path="application" element={<ApplicationPage />} />
             <Route path="reports" element={<ReportsPage />} />

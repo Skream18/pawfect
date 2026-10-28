@@ -6,12 +6,13 @@ import { useApi } from '../api/useApi'
 import { Button } from '../components/Button'
 
 export function Stars({ rating }: { rating: number }) {
-  return (
-    <span className="stars-static" role="img" aria-label={`${rating} out of 5 stars`}>
-      {'★'.repeat(rating)}
-      <span className="text-field">{'★'.repeat(5 - rating)}</span>
-    </span>
-  )
+  const value = Number.isFinite(rating) ? Math.min(5, Math.max(0, rating)) : 0
+  return <span className="stars-static" role="img" aria-label={`${value} out of 5 stars`} style={{display: 'inline-flex', gap: '2px', letterSpacing: 0, verticalAlign: 'middle'}}>
+    {[0,1,2,3,4].map(index => <span key={index} aria-hidden="true" style={{position: 'relative', display: 'inline-block', lineHeight: 1}}>
+      <span className="text-field">{'\u2605'}</span>
+      <span style={{position: 'absolute', inset: '0 auto 0 0', width: `${Math.min(1, Math.max(0, value-index))*100}%`, overflow: 'hidden', whiteSpace: 'nowrap'}}>{'\u2605'}</span>
+    </span>)}
+  </span>
 }
 
 /** Submit Review (§3.5.1): only after a completed stay, once, and locked after sending. */
@@ -28,6 +29,7 @@ export function ReviewSection({ booking, actor, sitterName }: { booking: Booking
 
   if (booking.status === 'COMPLETED' && reviewError) return <section className="panel panel-pad stack"><p className="error-text" role="alert">Could not load the review. {reviewError.message}</p><Button variant="quiet" type="button" onClick={reload}>Try again</Button></section>
   if (booking.status === 'COMPLETED' && reviewLoading && review === undefined) return <p className="panel panel-pad" role="status">Loading review...</p>
+  if (!canReview && !review && booking.status === 'COMPLETED' && actor.role === 'OWNER') return <section className="panel panel-pad"><h2 className="section-title">Previously reviewed</h2><p>This booking was marked reviewed before feedback storage was added. The original rating and comment are unavailable; another review cannot be submitted.</p></section>
   if (!canReview && !review) return null
 
   if (!canReview && review?.removedAt) return <section className="panel panel-pad"><h2 className="section-title">Review removed</h2><p>This review was removed after an admin investigation. A second review cannot be submitted for this booking.</p></section>
@@ -39,7 +41,7 @@ export function ReviewSection({ booking, actor, sitterName }: { booking: Booking
           {actor.role === 'OWNER' ? 'Your review' : `${review.ownerName}’s review`}
         </h2>
         <Stars rating={review.rating} />
-        <ReportButton actor={actor} reviewId={review.id} />
+        {actor.role === 'SITTER' && <ReportButton actor={actor} reviewId={review.id} />}
         {review.comment && <p className="t-body">{review.comment}</p>}
         {actor.role === 'OWNER' && <p className="t-small text-stone">Reviews can’t be edited once they’re sent.</p>}
       </section>

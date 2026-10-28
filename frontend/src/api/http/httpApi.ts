@@ -3,7 +3,8 @@ import { ApiError, type Actor } from '../errors'
 import { addPhotoUpdate, demo } from '../mock/mockApi'
 import { firstName, getDb, now, save, subscribe as mockSubscribe, systemMessage } from '../mock/store'
 import { iso } from '../mock/time'
-import type { BookingQuote, Message, Review } from '../provisional'
+import type { BookingQuote, Message } from '../provisional'
+import type { BookingReview } from '../schema'
 import type { BookingAction, BookingView, TransactionView } from '../types'
 import { shortDate } from '../../lib/format'
 
@@ -29,7 +30,7 @@ const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastCh
 
 const emit = () => listeners.forEach((listener) => listener())
 
-function changed() {
+export function changed() {
   emit()
   channel?.postMessage('changed')
 }
@@ -96,7 +97,7 @@ class ProblemError extends ApiError {
   }
 }
 
-async function send<T>(path: string, actor?: Actor, init: RequestInit = {}): Promise<T> {
+export async function send<T>(path: string, actor?: Actor, init: RequestInit = {}): Promise<T> {
   let response: Response
   try {
     response = await fetch(path, {
@@ -247,28 +248,17 @@ export const httpApi: Pick<
 
     const booking = await send<BookingView>(`/api/bookings/${encodeURIComponent(id)}/${path}`, actor, {
       method: 'POST',
-      body: action === 'PAY' ? JSON.stringify({ method: input.method }) : undefined,
+      body: action === 'PAY' ? JSON.stringify({ method: input.method }) : action === 'LEAVE_REVIEW' ? JSON.stringify({ rating: input.rating, comment: input.comment }) : undefined,
     })
-    if (action === 'LEAVE_REVIEW') {
-      const review: Review = {
-        id: `rv-${now().toString(36)}`,
-        bookingId: id,
-        sitterId: booking.sitterId,
-        ownerName: firstName(actor.userId),
-        rating: input.rating!,
-        comment: input.comment?.trim() || undefined,
-        createdAt: iso(now()),
-      }
-      getDb().reviews.push(review)
-    }
     announce(booking, actor, action)
     save()
     changed()
     return booking
   },
 
-  async getBookingReview(_actor, bookingId) {
-    return getDb().reviews.find((r) => r.bookingId === bookingId) ?? null
+  async getBookingReview(actor, bookingId) {
+    const result = await send<BookingReview>(`/api/bookings/${encodeURIComponent(bookingId)}/review`, actor)
+    return result.review ?? null
   },
 
   async listMessages(_actor, bookingId) {

@@ -12,18 +12,21 @@ export function useApi<T>(load: () => Promise<T>, deps: DependencyList) {
   const [state, setState] = useState<State<T>>({ loading: true })
   const [version, setVersion] = useState(0)
 
-  useEffect(() => api.subscribe(() => setVersion((v) => v + 1)), [])
-
   useEffect(() => {
     let live = true
-    setState((s) => ({ ...s, loading: true }))
-    load().then(
-      (data) => live && setState({ data, loading: false }),
-      (error: Error) => live && setState({ error, loading: false }),
-    )
-    return () => {
-      live = false
+    let inFlight = false
+    const refresh = () => {
+      if (inFlight) return
+      inFlight = true
+      setState((s) => ({ ...s, loading: true }))
+      load().then(
+        (data) => live && setState({ data, loading: false }),
+        (error: Error) => live && setState((s) => ({ ...s, error, loading: false })),
+      ).finally(() => { inFlight = false })
     }
+    refresh()
+    const unsubscribe = api.subscribe(refresh)
+    return () => { live = false; unsubscribe() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, version])
 

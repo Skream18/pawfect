@@ -19,8 +19,12 @@ interface Props {
 
 export function ConversationThread({ conversationId, actor, backTo }: Props) {
   const people = usePeople()
+  const isPawfect = conversationId === 'pawfect-updates'
+  const isReviewInbox = conversationId.startsWith('review-updates:')
+  const readOnly = isPawfect || isReviewInbox
   const { data: conversation, error: notFound } = useApi(() => api.getConversation(actor, conversationId), [conversationId])
   const { data: messages, error } = useApi(() => api.listDirectMessages(actor, conversationId), [conversationId])
+  const [readError, setReadError] = useState('')
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState<string | null>(null)
   const [sendError, setSendError] = useState<string | null>(null)
@@ -28,7 +32,7 @@ export function ConversationThread({ conversationId, actor, backTo }: Props) {
 
   // Reading the thread marks what the other person sent as read. The API ignores repeat calls.
   useEffect(() => {
-    if (messages?.some((m) => m.fromUserId !== actor.userId)) void api.markConversationRead(actor, conversationId)
+    if (messages?.some((m) => m.fromUserId !== actor.userId)) void api.markConversationRead(actor, conversationId).then(() => setReadError(''), () => setReadError('Could not save read status. We will retry when messages refresh.'))
   }, [messages, actor, conversationId])
 
   useEffect(() => {
@@ -47,8 +51,8 @@ export function ConversationThread({ conversationId, actor, backTo }: Props) {
   }
 
   const otherId = conversation?.otherUserId
-  const otherFull = otherId ? people.full(otherId) : ''
-  const other = otherId ? people.first(otherId) : ''
+  const otherFull = isPawfect ? 'Pawfect' : otherId ? people.full(otherId) : ''
+  const other = isPawfect ? 'Pawfect' : otherId ? people.first(otherId) : ''
 
   const send = async (e?: FormEvent) => {
     e?.preventDefault()
@@ -85,10 +89,10 @@ export function ConversationThread({ conversationId, actor, backTo }: Props) {
             <div>
               <h2 className="t-body font-semibold">{otherFull || ' '}</h2>
               <p className="t-small text-stone">
-                {actor.role === 'OWNER' ? 'Verified sitter' : 'Pet owner'}. Phone numbers and addresses stay private.
+                {isReviewInbox ? 'Automatic review updates shared between the pet owner and sitter.' : isPawfect ? 'Official account and report updates from Pawfect.' : `${actor.role === 'OWNER' ? 'Verified sitter' : 'Pet owner'}. Phone numbers and addresses stay private.`}
               </p>
             </div>
-            {actor.role === 'OWNER' && otherId && (
+            {!isPawfect && actor.role === 'OWNER' && otherId && (
               <div className="row-actions t-small">
                 <Link to={`/owner/sitters/${otherId}`} className="link">
                   View profile
@@ -101,6 +105,7 @@ export function ConversationThread({ conversationId, actor, backTo }: Props) {
           </div>
         </div>
         <div ref={body} className="thread-body" aria-live="polite">
+          {readError && <p className="error-text" role="alert">{readError}</p>}
           {error && <p className="error-text">Messages didn’t load. {error.message}</p>}
           {!messages && !error && <Loader variant="inline" label="Loading messages" />}
           {messages?.length === 0 && !pending && (
@@ -119,7 +124,8 @@ export function ConversationThread({ conversationId, actor, backTo }: Props) {
                   </p>
                 )}
                 <div className={`chat-msg ${own ? 'chat-msg-own' : ''}`}>
-                  <p className={`bubble ${own ? 'bubble-own' : ''}`}>{m.text}</p>
+                  {m.automaticReview && <span className="t-micro text-stone">Automatic review update</span>}
+                  <p className={`bubble ${own ? 'bubble-own' : ''}`} style={isPawfect || m.automaticReview ? {whiteSpace: 'pre-wrap'} : undefined}>{m.text}</p>
                   <time dateTime={m.sentAt} className="t-micro text-stone">
                     {clockTime(m.sentAt)}
                   </time>
@@ -134,7 +140,7 @@ export function ConversationThread({ conversationId, actor, backTo }: Props) {
             </div>
           )}
         </div>
-        <form className="composer" onSubmit={send}>
+        {!readOnly && <form className="composer" onSubmit={send}>
           <label className="sr-only" htmlFor={`dm-${conversationId}`}>
             Message to {otherFull}
           </label>
@@ -154,9 +160,10 @@ export function ConversationThread({ conversationId, actor, backTo }: Props) {
               Send message
             </Button>
           </div>
-        </form>
+        </form>}
+        {readOnly && <p className="panel-pad t-small text-stone">This is an automated notification inbox. Replies are unavailable.</p>}
       </section>
-      {conversation && <MessagesDemoPanel conversation={conversation} actor={actor} />}
+      {!readOnly && conversation && <MessagesDemoPanel conversation={conversation} actor={actor} />}
     </div>
   )
 }

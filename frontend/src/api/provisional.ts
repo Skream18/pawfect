@@ -117,6 +117,8 @@ export interface ConversationView {
 }
 
 export interface DirectMessage {
+  automaticReview?: boolean
+  readAt?: string
   id: string
   conversationId: string
   fromUserId: string

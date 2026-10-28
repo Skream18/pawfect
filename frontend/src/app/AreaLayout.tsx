@@ -1,6 +1,6 @@
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { api } from '../api/client'
-import { moderation, moderationAvailable } from '../moderation/mock'
+import { moderation, moderationAvailable } from '../moderation/client'
 import { useApi } from '../api/useApi'
 import { useAuth } from '../auth/context'
 import { ROLE_HOME } from '../auth/homes'
@@ -34,6 +34,7 @@ const SITTER_NAV: NavItem[] = [
 const APPLICANT_NAV: NavItem[] = [
   { to: '/sitter/application', label: 'Application' },
   { to: '/sitter/profile', label: 'Profile' },
+  { to: '/sitter/messages', label: 'Messages' },
   { to: '/sitter/reports', label: 'My reports' },
 ]
 const ADMIN_NAV: NavItem[] = [{ to: '/admin', label: 'Verification queue', end: true }, { to: '/admin/reports', label: 'Reports' }, { to: '/admin/accounts', label: 'Accounts' }]
@@ -49,7 +50,7 @@ function useNav(persona: AuthUser): NavItem[] {
 
   if (persona.role === 'OWNER') return withCount(OWNER_NAV)
   if (persona.role === 'ADMIN') return ADMIN_NAV
-  return application?.approved ? withCount(SITTER_NAV) : APPLICANT_NAV
+  return application?.approved ? withCount(SITTER_NAV) : withCount(APPLICANT_NAV)
 }
 
 /** The signed-in shell for one role. Signed-out visitors go to log in; anyone else goes to their own area. */
@@ -64,8 +65,9 @@ export function AreaLayout({ role }: { role: AuthUser['role'] }) {
 }
 
 function AreaShell({ user }: { user: AuthUser }) {
+  const { pathname } = useLocation()
   const nav = useNav(user)
-  const { data: account } = useApi(() => moderationAvailable ? moderation.account(user) : Promise.resolve(null), [user.userId])
+  const { data: account, error: accountError, reload: reloadAccount } = useApi(() => moderationAvailable ? moderation.account(user) : Promise.resolve(null), [user.userId])
 
   return (
     <>
@@ -95,8 +97,8 @@ function AreaShell({ user }: { user: AuthUser }) {
         </div>
       </header>
       <main id="main" className="wrap app-main">
-        {account?.notices.length ? <section className="panel panel-pad stack" aria-label="Account and report notifications"><h2 className="section-title">Pawfect updates</h2>{account.notices.slice(-5).reverse().map(n => <p key={n.id} role="status">{n.text}</p>)}</section> : null}
-        {moderationAvailable && account === undefined ? <Loader /> : account?.suspended ? <section className="panel panel-pad"><h1 className="t-h1">Account suspended</h1><p>Your account has been suspended after an investigation. Contact Pawfect support. The demo bar remains available to switch accounts or reset demo data.</p></section> : <Outlet key={user.userId} context={user} />}
+
+        {accountError ? <section className="panel panel-pad"><p className="error-text" role="alert">Could not load your account status. {accountError.message}</p><button type="button" className="text-button link" onClick={reloadAccount}>Try again</button></section> : moderationAvailable && account === undefined ? <Loader /> : account?.suspended && !pathname.includes('/messages') && !pathname.endsWith('/reports') ? <section className="panel panel-pad"><h1 className="t-h1">Account suspended</h1><p>Your account has been suspended after an investigation. Read the decision in Messages or My reports. Contact Pawfect support to appeal this decision.</p></section> : <Outlet key={user.userId} context={user} />}
       </main>
     </>
   )

@@ -4,6 +4,102 @@
  */
 
 export interface paths {
+    "/api/account/messages/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["account"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["accounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/accounts/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/email/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["emailStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/email/test/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["testEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bookings": {
         parameters: {
             query?: never;
@@ -161,10 +257,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["review"];
         put?: never;
-        /** Records that the owner left a review; the review itself is stored by §3.5 */
-        post: operations["markBookingReviewed"];
+        /** Permanently submit the owner review for a completed booking */
+        post: operations["submitBookingReview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -220,6 +316,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports"];
+        put?: never;
+        post: operations["report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/evidence/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["evidence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reportPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{id}/followups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["followups"];
+        put?: never;
+        post: operations["addFollowup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sitters/{id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transactions": {
         parameters: {
             query?: never;
@@ -258,6 +450,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccountView: {
+            notices: components["schemas"]["NoticeView"][];
+            suspended: boolean;
+        };
+        Activity: {
+            /** Format: date-time */
+            at: string;
+            details: string;
+            id: string;
+            kind: string;
+            title: string;
+        };
         /** @enum {string} */
         BackgroundCheckMethod: "MANUAL" | "PROVIDER";
         /** @enum {string} */
@@ -292,6 +496,10 @@ export interface components {
             serviceFee: components["schemas"]["Money"];
             subtotal: components["schemas"]["Money"];
             total: components["schemas"]["Money"];
+        };
+        BookingReview: {
+            review?: components["schemas"]["ReviewView"];
+            reviewRecorded: boolean;
         };
         /** @enum {string} */
         BookingStatus: "PENDING" | "CONFIRMED" | "IN_PROGRESS" | "COMPLETED" | "DECLINED" | "EXPIRED" | "CANCELLED";
@@ -335,8 +543,55 @@ export interface components {
              */
             offsetMs: number;
         };
+        EmailSetup: {
+            configured?: boolean;
+            guidance?: string;
+        };
+        EvidenceInput: {
+            dataUrl?: string;
+            name?: string;
+            /** Format: int32 */
+            size?: number;
+            type?: string;
+        };
+        EvidenceView: {
+            id: string;
+            name: string;
+            /** Format: int32 */
+            size: number;
+            type: string;
+        };
         /** @enum {string} */
         FailureReason: "INSUFFICIENT_FUNDS" | "CARD_DECLINED" | "PROVIDER_UNAVAILABLE";
+        FollowupPage: {
+            /** Format: int64 */
+            evidenceCount: number;
+            hasNext: boolean;
+            items: components["schemas"]["FollowupView"][];
+            /** Format: int64 */
+            total: number;
+        };
+        FollowupRequest: {
+            clientRequestId?: string;
+            evidence?: components["schemas"]["EvidenceInput"][];
+            text?: string;
+        };
+        FollowupView: {
+            /** Format: date-time */
+            createdAt: string;
+            evidence: components["schemas"]["EvidenceView"][];
+            id: string;
+            text: string;
+        };
+        History: {
+            activities: components["schemas"]["Activity"][];
+            /** Format: int64 */
+            bookingCount: number;
+            limitations: string[];
+            person: components["schemas"]["Person"];
+            role: string;
+            suspended: boolean;
+        };
         Money: {
             /**
              * Format: int64
@@ -346,10 +601,120 @@ export interface components {
             /** @enum {string} */
             currency: "HKD";
         };
+        NoticeView: {
+            /** Format: int32 */
+            attempts: number;
+            /** Format: date-time */
+            createdAt: string;
+            emailStatus: string;
+            id: string;
+            /** Format: date-time */
+            readAt?: string;
+            reviewId?: string;
+            senderUserId?: string;
+            text: string;
+            userId: string;
+        };
         /** @enum {string} */
         PaymentMethod: "CARD" | "WECHAT_PAY";
         /** @enum {string} */
         PaymentSummary: "NOT_DUE" | "UNPAID" | "PROCESSING" | "PAYMENT_FAILED" | "PAID" | "REFUND_PROCESSING" | "REFUND_FAILED" | "REFUNDED";
+        Person: {
+            id: string;
+            name: string;
+            role: string;
+            suspended: boolean;
+        };
+        ReadRequest: {
+            messageIds?: string[];
+        };
+        /** @enum {string} */
+        Reason: "SERVICE_DISPUTE" | "SAFETY_VIOLATION" | "CONTENT_VIOLATION";
+        ReportPage: {
+            hasNext: boolean;
+            items: components["schemas"]["ReportView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int64 */
+            pendingCount: number;
+            /** Format: int64 */
+            resolvedCount: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        ReportRequest: {
+            details?: string;
+            evidence?: components["schemas"]["EvidenceInput"][];
+            reason?: components["schemas"]["Reason"];
+            reviewId?: string;
+            userId?: string;
+        };
+        ReportView: {
+            /** Format: date-time */
+            createdAt: string;
+            decision?: string;
+            details: string;
+            evidence: components["schemas"]["EvidenceView"][];
+            id: string;
+            /** Format: int32 */
+            rating?: number;
+            reason: components["schemas"]["Reason"];
+            reportedUserId: string;
+            reporterId: string;
+            reporterName: string;
+            resolution?: components["schemas"]["Resolution"];
+            /** Format: date-time */
+            resolvedAt?: string;
+            resolvedBy?: string;
+            reviewId?: string;
+            reviewRemoved: boolean;
+            reviewText?: string;
+            status: components["schemas"]["Status"];
+            targetName: string;
+        };
+        /** @enum {string} */
+        Resolution: "DISMISS" | "REMOVE_REVIEW" | "WARN" | "SUSPEND";
+        ResolveRequest: {
+            decision?: string;
+            removeReview?: boolean;
+            resolution?: components["schemas"]["Resolution"];
+        };
+        ReviewRequest: {
+            comment?: string;
+            rating: string;
+        };
+        ReviewView: {
+            bookingId: string;
+            comment?: string;
+            /** Format: date-time */
+            createdAt: string;
+            id: string;
+            ownerName: string;
+            /** Format: int32 */
+            rating: number;
+            /** Format: date-time */
+            removedAt?: string;
+            sitterId: string;
+        };
+        /** @enum {string} */
+        Status: "PENDING" | "RESOLVED";
+        Summary: {
+            /** Format: double */
+            averageRating?: number;
+            /** Format: int32 */
+            reviewCount: number;
+            reviews: components["schemas"]["ReviewView"][];
+            sitterId: string;
+            suspended: boolean;
+        };
+        TestEmailResult: {
+            message?: string;
+            messageId?: string;
+            smtpResponse?: string;
+            status?: string;
+        };
         /** @enum {string} */
         TransactionKind: "BOOKING_CHARGE" | "REFUND" | "SITTER_PAYOUT";
         /** @enum {string} */
@@ -404,6 +769,8 @@ export interface components {
     headers: never;
     pathItems: never;
 }
+export type AccountView = components['schemas']['AccountView'];
+export type Activity = components['schemas']['Activity'];
 export type BackgroundCheckMethod = components['schemas']['BackgroundCheckMethod'];
 export type BackgroundCheckStatus = components['schemas']['BackgroundCheckStatus'];
 export type BackgroundCheckView = components['schemas']['BackgroundCheckView'];
@@ -411,15 +778,37 @@ export type BookingAction = components['schemas']['BookingAction'];
 export type BookingActionRequest = components['schemas']['BookingActionRequest'];
 export type BookingCreateRequest = components['schemas']['BookingCreateRequest'];
 export type BookingQuoteView = components['schemas']['BookingQuoteView'];
+export type BookingReview = components['schemas']['BookingReview'];
 export type BookingStatus = components['schemas']['BookingStatus'];
 export type BookingView = components['schemas']['BookingView'];
 export type CancellationReason = components['schemas']['CancellationReason'];
 export type DeclineReason = components['schemas']['DeclineReason'];
 export type DemoClockView = components['schemas']['DemoClockView'];
+export type EmailSetup = components['schemas']['EmailSetup'];
+export type EvidenceInput = components['schemas']['EvidenceInput'];
+export type EvidenceView = components['schemas']['EvidenceView'];
 export type FailureReason = components['schemas']['FailureReason'];
+export type FollowupPage = components['schemas']['FollowupPage'];
+export type FollowupRequest = components['schemas']['FollowupRequest'];
+export type FollowupView = components['schemas']['FollowupView'];
+export type History = components['schemas']['History'];
 export type Money = components['schemas']['Money'];
+export type NoticeView = components['schemas']['NoticeView'];
 export type PaymentMethod = components['schemas']['PaymentMethod'];
 export type PaymentSummary = components['schemas']['PaymentSummary'];
+export type Person = components['schemas']['Person'];
+export type ReadRequest = components['schemas']['ReadRequest'];
+export type Reason = components['schemas']['Reason'];
+export type ReportPage = components['schemas']['ReportPage'];
+export type ReportRequest = components['schemas']['ReportRequest'];
+export type ReportView = components['schemas']['ReportView'];
+export type Resolution = components['schemas']['Resolution'];
+export type ResolveRequest = components['schemas']['ResolveRequest'];
+export type ReviewRequest = components['schemas']['ReviewRequest'];
+export type ReviewView = components['schemas']['ReviewView'];
+export type Status = components['schemas']['Status'];
+export type Summary = components['schemas']['Summary'];
+export type TestEmailResult = components['schemas']['TestEmailResult'];
 export type TransactionKind = components['schemas']['TransactionKind'];
 export type TransactionStatus = components['schemas']['TransactionStatus'];
 export type TransactionView = components['schemas']['TransactionView'];
@@ -429,6 +818,146 @@ export type VerificationApplicationView = components['schemas']['VerificationApp
 export type VerificationStatus = components['schemas']['VerificationStatus'];
 export type $defs = Record<string, never>;
 export interface operations {
+    read: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    account: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountView"];
+                };
+            };
+        };
+    };
+    accounts: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Person"][];
+                };
+            };
+        };
+    };
+    history: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["History"];
+                };
+            };
+        };
+    };
+    emailStatus: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailSetup"];
+                };
+            };
+        };
+    };
+    testEmail: {
+        parameters: {
+            query?: {
+                note?: string;
+            };
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TestEmailResult"];
+                };
+            };
+        };
+    };
     listBookings: {
         parameters: {
             query?: never;
@@ -677,7 +1206,7 @@ export interface operations {
             };
         };
     };
-    markBookingReviewed: {
+    review: {
         parameters: {
             query?: never;
             header: {
@@ -689,6 +1218,34 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookingReview"];
+                };
+            };
+        };
+    };
+    submitBookingReview: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -797,6 +1354,208 @@ export interface operations {
             };
         };
     };
+    reports: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportView"][];
+                };
+            };
+        };
+    };
+    report: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportView"];
+                };
+            };
+        };
+    };
+    evidence: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    reportPage: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["Status"];
+                targetUserId?: string;
+                page?: number;
+                size?: number;
+            };
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportPage"];
+                };
+            };
+        };
+    };
+    followups: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FollowupPage"];
+                };
+            };
+        };
+    };
+    addFollowup: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowupRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FollowupView"];
+                };
+            };
+        };
+    };
+    resolve: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Summary"];
+                };
+            };
+        };
+    };
     listTransactions: {
         parameters: {
             query?: never;
@@ -862,6 +1621,9 @@ export const failureReasonValues: ReadonlyArray<FlattenedDeepRequired<components
 export const moneyCurrencyValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Money"]["currency"]> = ["HKD"];
 export const paymentMethodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PaymentMethod"]> = ["CARD", "WECHAT_PAY"];
 export const paymentSummaryValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PaymentSummary"]> = ["NOT_DUE", "UNPAID", "PROCESSING", "PAYMENT_FAILED", "PAID", "REFUND_PROCESSING", "REFUND_FAILED", "REFUNDED"];
+export const reasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Reason"]> = ["SERVICE_DISPUTE", "SAFETY_VIOLATION", "CONTENT_VIOLATION"];
+export const resolutionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Resolution"]> = ["DISMISS", "REMOVE_REVIEW", "WARN", "SUSPEND"];
+export const statusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Status"]> = ["PENDING", "RESOLVED"];
 export const transactionKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TransactionKind"]> = ["BOOKING_CHARGE", "REFUND", "SITTER_PAYOUT"];
 export const transactionStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TransactionStatus"]> = ["PENDING", "PROCESSING", "SUCCEEDED", "FAILED"];
 export const verificationActionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["VerificationAction"]> = ["START_REVIEW", "START_BACKGROUND_CHECK", "RECORD_BACKGROUND_CHECK_RESULT", "REQUEST_REVISION", "APPROVE", "REJECT", "RESUBMIT"];
