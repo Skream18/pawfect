@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import hk.pawfect.api.ActorResolver;
 import hk.pawfect.messaging.command.CmdSendTextMessage;
 import hk.pawfect.messaging.command.Invoker;
+import hk.pawfect.messaging.notification.NotificationService;
 import hk.pawfect.messaging.persistence.Message;
 import hk.pawfect.shared.Actor;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,8 +41,11 @@ public class MessageController {
     // refactor: runs the commands the controller creates (the Invoker in the Command pattern).
     private final Invoker invoker;
 
-    public MessageController(MessageService messages, ActorResolver actors, Clock clock, Invoker invoker) {
+    private final NotificationService notifications;
+
+    public MessageController(MessageService messages, NotificationService notifications, ActorResolver actors, Clock clock, Invoker invoker) {
         this.messages = messages;
+        this.notifications = notifications;
         this.actors = actors;
         this.clock = clock;
         this.invoker = invoker;
@@ -69,7 +73,7 @@ public class MessageController {
         Actor actor = actors.parse(actorHeader);
         // clock.instant() is "now" for this app (real time plus any demo offset).
         Message saved = invoker.execute(
-            new CmdSendTextMessage(messages, actor, bookingId, request.text(), clock.instant()));
+            new CmdSendTextMessage(messages, notifications, actor, bookingId, request.text(), clock.instant()));
         return MessageView.of(saved);
     }
 }

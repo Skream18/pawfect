@@ -1,10 +1,15 @@
 package hk.pawfect.messaging;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,6 +28,10 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import hk.pawfect.api.ActorResolver;
 import hk.pawfect.api.BookingCreateRequest;
+import hk.pawfect.messaging.notification.DeliveryStatus;
+import hk.pawfect.messaging.notification.NotificationService;
+import hk.pawfect.messaging.notification.persistence.MessageNotification;
+import hk.pawfect.messaging.notification.persistence.Notification;
 import hk.pawfect.shared.HongKong;
 import hk.pawfect.shared.Money;
 
@@ -43,6 +52,9 @@ class MessageControllerTest {
     // MockMvc lets a test call the web endpoints without starting a real server.
     @Autowired
     private MockMvc mvc;
+
+    @Autowired
+    private NotificationService notifications;
 
     // Turns Java objects into JSON text for request bodies.
     private final ObjectMapper json = new ObjectMapper().registerModule(new JavaTimeModule());
@@ -139,6 +151,48 @@ class MessageControllerTest {
         send("no-such-booking", OWNER, "hi").andExpect(status().isNotFound());
     }
 
+        // TC-MSG-62: sending through the API creates one notification for the receiver (the sitter), pointing at the message.
+    @Test
+    void sendingAMessageNotifiesTheReceiver() throws Exception {
+        String sitter = newSitter();
+        String bookingId = requestBooking(sitter);
+
+        String messageId = sendAndGetId(bookingId, OWNER, "Hello Wing");
+
+        List<Notification> forSitter = notifications.notificationsFor(sitter);
+        assertEquals(1, forSitter.size());
+        MessageNotification notification = assertInstanceOf(MessageNotification.class, forSitter.get(0));
+        assertEquals(messageId, notification.getMessageId());
+        assertEquals("Hello Wing", notification.getPreview());
+        assertEquals(DeliveryStatus.DELIVERED, notification.getDeliveryStatus());
+    }
+
+    // TC-MSG-63: the sender is not notified about their own message; the other side is when they reply.
+    @Test
+    void senderIsNotNotifiedButTheReplyNotifiesTheOwner() throws Exception {
+        String sitter = newSitter();
+        String bookingId = requestBooking(sitter);
+
+        String first = sendAndGetId(bookingId, OWNER, "first");
+        String reply = sendAndGetId(bookingId, "SITTER:" + sitter, "second");
+
+        // "mei" also appears in other tests, so look for these two messages specifically.
+        assertTrue(notificationFor("mei", first).isEmpty());
+        assertTrue(notificationFor("mei", reply).isPresent());
+        assertTrue(notificationFor(sitter, reply).isEmpty());
+    }
+
+    // TC-MSG-64: a rejected message (blank text) creates no notification.
+    @Test
+    void rejectedMessageCreatesNoNotification() throws Exception {
+        String sitter = newSitter();
+        String bookingId = requestBooking(sitter);
+
+        send(bookingId, OWNER, "   ").andExpect(status().isBadRequest());
+
+        assertTrue(notifications.notificationsFor(sitter).isEmpty());
+    }
+
     // ---- Helpers -----------------------------------------------------------------------------------------
 
     // A new sitter id (without the "SITTER:" prefix) for every test.
@@ -165,5 +219,20 @@ class MessageControllerTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return json.readTree(response).get("id").asText();
+    }
+
+    // Sends a message and returns the id of the saved message from the JSON answer.
+    private String sendAndGetId(String bookingId, String actor, String text) throws Exception {
+        String response = send(bookingId, actor, text)
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return json.readTree(response).get("id").asText();
+    }
+
+    // The notification a user got for one specific message, if any.
+    private Optional<Notification> notificationFor(String userId, String messageId) {
+        return notifications.notificationsFor(userId).stream()
+                .filter(n -> n instanceof MessageNotification m && messageId.equals(m.getMessageId()))
+                .findFirst();
     }
 }

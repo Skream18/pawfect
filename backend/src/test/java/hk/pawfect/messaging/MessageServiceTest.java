@@ -20,6 +20,7 @@ import hk.pawfect.booking.BookingNotFoundException;
 import hk.pawfect.booking.BookingService;
 import hk.pawfect.messaging.command.CmdSendTextMessage;
 import hk.pawfect.messaging.command.Invoker;
+import hk.pawfect.messaging.notification.NotificationService;
 import hk.pawfect.messaging.persistence.ConversationRepository;
 import hk.pawfect.messaging.persistence.Message;
 import hk.pawfect.messaging.persistence.TextMessage;
@@ -50,6 +51,9 @@ class MessageServiceTest {
 
     @Autowired
     private Invoker invoker;
+
+    @Autowired
+    private NotificationService notifications;
 
     // Fixed people. Mei is the owner in every test; each test gets a fresh sitter.
     private static final Actor OWNER = Actor.owner("mei");
@@ -320,7 +324,7 @@ class MessageServiceTest {
         Booking booking = newBooking(newSitter());
 
         TextMessage sent = invoker.execute(
-                new CmdSendTextMessage(messages, OWNER, booking.id(), "via command", Instant.now()));
+                new CmdSendTextMessage(messages, notifications, OWNER, booking.id(), "via command", Instant.now()));
 
         assertEquals("via command", sent.getText());
         assertEquals(1, messages.history(OWNER, booking.id()).size());
