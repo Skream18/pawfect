@@ -58,13 +58,24 @@ export function BookingChat({ booking, actor, otherName }: Props) {
   const canSend = booking.allowedActions.includes('SEND_MESSAGE')
   const canSendPhoto = booking.allowedActions.includes('SEND_PHOTO_UPDATE')
 
+  const locked = booking.paymentSummary !== 'PAID'
+  const isOwner = actor.role === 'OWNER'
+  const waitingNote =
+    booking.status === 'PENDING'
+      ? isOwner
+        ? `Chat opens once ${otherName} accepts and you pay.`
+        : `Chat opens once you accept and ${otherName} pays.`
+      : isOwner
+        ? 'Chat opens once you pay for this booking.'
+        : `Chat opens once ${otherName} pays.`
+
   useEffect(() => {
     if (body.current) body.current.scrollTop = body.current.scrollHeight
   }, [messages?.length])
 
   const send = async (e?: FormEvent) => {
     e?.preventDefault()
-    if (!draft.trim()) return
+    if (locked || !draft.trim()) return
     setSending(true)
     setSendError(null)
     try {
@@ -115,21 +126,23 @@ export function BookingChat({ booking, actor, otherName }: Props) {
           <textarea
             id={`compose-${booking.id}`}
             className="textarea"
-            placeholder={`Write to ${otherName}`}
+            placeholder={locked ? waitingNote : `Write to ${otherName}`}
             value={draft}
+            disabled={locked}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onKeyDown}
           />
+          {locked && <p className="t-small text-stone">{waitingNote}</p>}
           {sendError && <p className="error-text">{sendError}</p>}
           <div className="composer-actions">
-            {canSendPhoto ? (
+            {canSendPhoto && !locked ? (
               <button type="button" className="text-button link t-small" onClick={sendPhoto} disabled={sending}>
                 Send photo update
               </button>
             ) : (
               <span className="t-micro text-stone">Enter to send, Shift and Enter for a new line</span>
             )}
-            <Button variant="quiet" type="submit" disabled={sending || !draft.trim()}>
+            <Button variant="quiet" type="submit" disabled={locked || sending || !draft.trim()}>
               {sending ? 'Sending…' : 'Send message'}
             </Button>
           </div>
