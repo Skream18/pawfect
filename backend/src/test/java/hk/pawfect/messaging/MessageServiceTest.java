@@ -2,6 +2,7 @@ package hk.pawfect.messaging;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -391,6 +392,107 @@ class MessageServiceTest {
         assertEquals("clip-1.mp4", video.getAttachments().get(0).getUrl());
         assertEquals(12, video.getDurationSeconds());
         assertEquals(MessageKind.VIDEO, video.getKind());
+    }
+
+    // TC-MSG-74: the owner can send a photo message with two photos; it is addressed to the sitter and kept in the history.
+    @Test
+    void ownerCanSendAPhotoMessage() {
+        Actor sitter = newSitter();
+        Booking booking = newBooking(sitter);
+
+        PhotoMessage sent = messages.sendPhoto(OWNER, booking.id(),
+                List.of(new MediaFile("photo-1.jpg", 250), new MediaFile("photo-2.jpg", 300)), Instant.now());
+
+        assertEquals(MessageKind.PHOTO, sent.getKind());
+        assertEquals(2, sent.getAttachments().size());
+        assertEquals("mei", sent.getAttachments().get(0).getUploadedBy());
+        assertEquals(sitter.userId(), sent.getReceiverId());
+        assertEquals(1, messages.history(OWNER, booking.id()).size());
+    }
+
+    // TC-MSG-75: the sitter can send a video message with its duration; it is addressed to the owner.
+    @Test
+    void sitterCanSendAVideoMessage() {
+        Actor sitter = newSitter();
+        Booking booking = newBooking(sitter);
+
+        VideoMessage sent = messages.sendVideo(sitter, booking.id(),
+                List.of(new MediaFile("clip-1.mp4", 5000)), 12, Instant.now());
+
+        assertEquals(MessageKind.VIDEO, sent.getKind());
+        assertEquals(12, sent.getDurationSeconds());
+        assertEquals(sitter.userId(), sent.getFromUserId());
+        assertEquals("mei", sent.getReceiverId());
+    }
+
+    // TC-MSG-76: bad media is refused (no files, too many, too big, empty file, blank location, zero duration)
+    // and nothing is stored.
+    @Test
+    void badMediaIsRefusedAndNothingIsStored() {
+        Booking booking = newBooking(newSitter());
+        Instant now = Instant.now();
+        List<MediaFile> ok = List.of(new MediaFile("v.mp4", 100));
+
+        assertThrows(IllegalArgumentException.class, () -> messages.sendPhoto(OWNER, booking.id(), null, now));
+        assertThrows(IllegalArgumentException.class, () -> messages.sendPhoto(OWNER, booking.id(), List.of(), now));
+        assertThrows(IllegalArgumentException.class, () -> messages.sendPhoto(OWNER, booking.id(),
+                Collections.nCopies(MessageService.MAX_ATTACHMENTS + 1, new MediaFile("p.jpg", 100)), now));
+        assertThrows(IllegalArgumentException.class, () -> messages.sendPhoto(OWNER, booking.id(),
+                List.of(new MediaFile("big.jpg", MessageService.MAX_FILE_SIZE_KB + 1)), now));
+        assertThrows(IllegalArgumentException.class, () -> messages.sendPhoto(OWNER, booking.id(),
+                List.of(new MediaFile("empty.jpg", 0)), now));
+        assertThrows(IllegalArgumentException.class, () -> messages.sendPhoto(OWNER, booking.id(),
+                List.of(new MediaFile("   ", 100)), now));
+        assertThrows(IllegalArgumentException.class, () -> messages.sendVideo(OWNER, booking.id(), ok, 0, now));
+
+        assertTrue(messages.history(OWNER, booking.id()).isEmpty());
+    }
+
+    // TC-MSG-77: boundary test: exactly 10 files and a file of exactly 20 MB are accepted.
+    @Test
+    void mediaLimitsAreInclusive() {
+        Booking booking = newBooking(newSitter());
+
+        PhotoMessage many = messages.sendPhoto(OWNER, booking.id(),
+                Collections.nCopies(MessageService.MAX_ATTACHMENTS, new MediaFile("p.jpg", 100)), Instant.now());
+        PhotoMessage big = messages.sendPhoto(OWNER, booking.id(),
+                List.of(new MediaFile("big.jpg", MessageService.MAX_FILE_SIZE_KB)), Instant.now());
+
+        assertEquals(MessageService.MAX_ATTACHMENTS, many.getAttachments().size());
+        assertEquals(MessageService.MAX_FILE_SIZE_KB, big.getAttachments().get(0).getFileSizeKb());
+    }
+
+    // TC-MSG-78: media follows the same rules as text: strangers get "not found", and after cancellation it is a 409.
+    @Test
+    void mediaFollowsTheSameWhoAndWhenRulesAsText() {
+        Booking booking = newBooking(newSitter());
+        List<MediaFile> files = List.of(new MediaFile("p.jpg", 100));
+
+        assertThrows(BookingNotFoundException.class,
+                () -> messages.sendPhoto(Actor.owner("kit"), booking.id(), files, Instant.now()));
+        assertThrows(BookingNotFoundException.class,
+                () -> messages.sendVideo(Actor.admin("sam"), booking.id(), files, 5, Instant.now()));
+
+        bookings.act(booking.id(), OWNER, BookingAction.CANCEL, null, Instant.now());
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> messages.sendPhoto(OWNER, booking.id(), files, Instant.now()));
+        assertEquals("Messages are read-only now that this booking has ended.", error.getMessage());
+        assertTrue(messages.history(OWNER, booking.id()).isEmpty());
+    }
+
+    // TC-MSG-79: text, photo and video messages of one booking all belong to the same conversation.
+    @Test
+    void textPhotoAndVideoShareOneConversation() {
+        Actor sitter = newSitter();
+        Booking booking = newBooking(sitter);
+        List<MediaFile> files = List.of(new MediaFile("f", 100));
+
+        TextMessage text = messages.sendText(OWNER, booking.id(), "hello", Instant.now());
+        PhotoMessage photo = messages.sendPhoto(OWNER, booking.id(), files, Instant.now());
+        VideoMessage video = messages.sendVideo(sitter, booking.id(), files, 5, Instant.now());
+
+        assertEquals(text.getConversationId(), photo.getConversationId());
+        assertEquals(text.getConversationId(), video.getConversationId());
     }
 
     // ---- Helpers (set-up code shared by the tests) -------------------------------------------------------
