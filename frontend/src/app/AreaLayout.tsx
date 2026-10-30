@@ -19,7 +19,6 @@ interface NavItem {
 const OWNER_NAV: NavItem[] = [
   { to: '/owner/search', label: 'Find a sitter' },
   { to: '/owner', label: 'My bookings', end: true },
-  { to: '/owner/payments', label: 'Payments' },
   { to: '/owner/messages', label: 'Messages' },
 ]
 const SITTER_NAV: NavItem[] = [
@@ -33,10 +32,7 @@ const APPLICANT_NAV: NavItem[] = [
   { to: '/sitter/application', label: 'Application' },
   { to: '/sitter/profile', label: 'Profile' },
 ]
-const ADMIN_NAV: NavItem[] = [
-  { to: '/admin', label: 'Verification queue', end: true },
-  { to: '/admin/payments', label: 'Payments' },
-]
+const ADMIN_NAV: NavItem[] = [{ to: '/admin', label: 'Verification queue', end: true }]
 
 function useNav(persona: AuthUser): NavItem[] {
   const { data: application } = useApi(

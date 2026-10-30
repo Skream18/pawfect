@@ -10,6 +10,102 @@
     "description" : "Generated server url"
   } ],
   "paths" : {
+    "/api/auth/me" : {
+      "get" : {
+        "operationId" : "currentUser",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthUser"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The signed-in user, from the Bearer token",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/auth/otp/request" : {
+      "post" : {
+        "operationId" : "requestOtpCode",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OtpCodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OtpCodeSent"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Email a one-time code for sign-up or log-in (also used to resend)",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/auth/otp/verify" : {
+      "post" : {
+        "operationId" : "verifyOtpCode",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OtpVerifyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthToken"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Check the emailed code; creates the account for REGISTER and returns a signed JWT",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/auth/providers" : {
+      "get" : {
+        "operationId" : "authProviders",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthProviders"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Sign-in methods this server offers",
+        "tags" : [ "Authentication" ]
+      }
+    },
     "/api/bookings" : {
       "get" : {
         "operationId" : "listBookings",
@@ -597,6 +693,69 @@
   },
   "components" : {
     "schemas" : {
+      "AuthProviders" : {
+        "type" : "object",
+        "description" : "Which sign-in methods this server offers.",
+        "properties" : {
+          "emailOtp" : {
+            "type" : "boolean"
+          },
+          "google" : {
+            "type" : "boolean"
+          },
+          "googleAuthorizationUrl" : {
+            "type" : "string",
+            "description" : "Open in the browser (full-page navigation), adding ?role=OWNER or ?role=SITTER when signing up."
+          }
+        }
+      },
+      "AuthToken" : {
+        "type" : "object",
+        "description" : "Send accessToken as `Authorization: Bearer <accessToken>` on API calls.",
+        "properties" : {
+          "accessToken" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiresIn" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "tokenType" : {
+            "type" : "string"
+          },
+          "user" : {
+            "$ref" : "#/components/schemas/AuthUser"
+          }
+        }
+      },
+      "AuthUser" : {
+        "type" : "object",
+        "description" : "The signed-in person.",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "emailVerified" : {
+            "type" : "boolean"
+          },
+          "googleLinked" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "role" : {
+            "$ref" : "#/components/schemas/Role"
+          }
+        }
+      },
       "BackgroundCheckMethod" : {
         "type" : "string",
         "enum" : [ "MANUAL", "PROVIDER" ]
@@ -804,6 +963,81 @@
         },
         "required" : [ "amountMinor", "currency" ]
       },
+      "OtpCodeRequest" : {
+        "type" : "object",
+        "description" : "Ask for a one-time code by email, to sign up (REGISTER) or log in (LOGIN).",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Optional for REGISTER: the name to show on the account.",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "purpose" : {
+            "$ref" : "#/components/schemas/OtpPurpose"
+          },
+          "role" : {
+            "$ref" : "#/components/schemas/Role",
+            "description" : "Required for REGISTER: OWNER or SITTER. Ignored for LOGIN."
+          }
+        },
+        "required" : [ "email", "purpose" ]
+      },
+      "OtpCodeSent" : {
+        "type" : "object",
+        "description" : "A code was emailed. Offer \"Resend\" once resendAt has passed.",
+        "properties" : {
+          "codeLength" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "resendAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "OtpPurpose" : {
+        "type" : "string",
+        "enum" : [ "REGISTER", "LOGIN" ]
+      },
+      "OtpVerifyRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "\\d{4,10}"
+          },
+          "email" : {
+            "type" : "string",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Optional for REGISTER: overrides the name given when the code was requested.",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "purpose" : {
+            "$ref" : "#/components/schemas/OtpPurpose"
+          }
+        },
+        "required" : [ "code", "email", "purpose" ]
+      },
       "PaymentMethod" : {
         "type" : "string",
         "enum" : [ "CARD", "WECHAT_PAY" ]
@@ -811,6 +1045,10 @@
       "PaymentSummary" : {
         "type" : "string",
         "enum" : [ "NOT_DUE", "UNPAID", "PROCESSING", "PAYMENT_FAILED", "PAID", "REFUND_PROCESSING", "REFUND_FAILED", "REFUNDED" ]
+      },
+      "Role" : {
+        "type" : "string",
+        "enum" : [ "OWNER", "SITTER", "ADMIN" ]
       },
       "TransactionKind" : {
         "type" : "string",
