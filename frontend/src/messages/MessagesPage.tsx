@@ -44,13 +44,13 @@ function BookingThread({ bookingId, actor, area }: { bookingId: string; actor: A
   }
   if (!booking) return <Loader variant="inline" label="Loading messages" />
 
-  const other = people.first(actor.role === 'OWNER' ? booking.sitterId : booking.ownerId)
+  const otherId = actor.role === 'OWNER' ? booking.sitterId : booking.ownerId
   return (
     <div className="stack" style={{ gap: 'var(--s-4)' }}>
       <Link to={`${area}/messages`} className="link back-link inbox-back">
         All messages
       </Link>
-      <BookingChat booking={booking} actor={actor} otherName={other} />
+      <BookingChat booking={booking} actor={actor} otherName={people.first(otherId)} />
       <Link to={`${area}/bookings/${booking.id}`} className="link t-small">
         View booking
       </Link>

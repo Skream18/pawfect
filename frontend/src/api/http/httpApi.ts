@@ -186,6 +186,7 @@ export const httpApi: Pick<
   | 'getBookingReview'
   | 'listMessages'
   | 'sendMessage'
+  | 'sendMedia'
   | 'listTransactions'
   | 'listUnavailableDates'
   | 'setDateUnavailable'
@@ -284,6 +285,29 @@ export const httpApi: Pick<
       throw new ApiError(409, 'Messages are read-only now that this booking has ended.')
     }
     const message = chat(bookingId, actor.userId, text.trim())
+    save()
+    return message
+  },
+
+  async sendMedia(actor, bookingId, input) {
+    if (input.files.length === 0) throw new ApiError(400, 'Choose a photo or video first.')
+    const booking = await httpApi.getBooking(actor, bookingId)
+    if (!booking.allowedActions.includes('SEND_MESSAGE')) {
+      throw new ApiError(409, 'Messages are read-only now that this booking has ended.')
+    }
+    // Kept in the browser like the text messages. Only each file's name and size are stored, not the file.
+    // Later this becomes POST /api/bookings/{id}/messages/media, which the backend already has.
+    const at = now()
+    const message: Message = {
+      id: `msg-${at.toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      bookingId,
+      fromUserId: actor.userId,
+      kind: input.fileType,
+      attachments: input.files,
+      durationSeconds: input.fileType === 'VIDEO' ? input.durationSeconds : undefined,
+      sentAt: iso(at),
+    }
+    getDb().messages.push(message)
     save()
     return message
   },
