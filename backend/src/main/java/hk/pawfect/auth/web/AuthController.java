@@ -1,12 +1,19 @@
 package hk.pawfect.auth.web;
 
 import hk.pawfect.auth.AuthException;
+import hk.pawfect.auth.command.CmdLogin;
+import hk.pawfect.auth.command.CmdRefreshToken;
+import hk.pawfect.auth.command.CmdRegister;
+import hk.pawfect.auth.command.CmdUpdatePassword;
+import hk.pawfect.auth.command.Invoker;
+import hk.pawfect.auth.command.UserController;
 import hk.pawfect.auth.config.GoogleOAuth2ClientConfig;
 import hk.pawfect.auth.config.SecurityConfig;
 import hk.pawfect.auth.jwt.JwtTokenService;
 import hk.pawfect.auth.otp.OtpCodes;
-import hk.pawfect.auth.otp.OtpPurpose;
 import hk.pawfect.auth.otp.OtpService;
+import hk.pawfect.auth.provider.AuthResult;
+import hk.pawfect.auth.provider.EmailPasswordCredentials;
 import hk.pawfect.auth.user.UserAccount;
 import hk.pawfect.auth.user.UserAccountService;
 import hk.pawfect.auth.web.AuthDtos.AuthProviders;
@@ -44,6 +51,9 @@ import org.springframework.web.bind.annotation.RestController;
  *   <li>Forgot password: POST /otp/request (RESET_PASSWORD) → POST /otp/verify → POST /password/reset.</li>
  *   <li>Google: the browser opens {@code /api/auth/oauth2/authorize/google} and comes back with the JWT.</li>
  * </ul>
+ * Register, log-in, password update and token refresh use the Command pattern (report sections 4.3.3 and 5.1): each
+ * request becomes a command ({@link CmdRegister}, {@link CmdLogin}, {@link CmdUpdatePassword}, {@link CmdRefreshToken})
+ * that the {@link Invoker} runs against the single {@link UserController}. This controller is the Client.
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -55,14 +65,19 @@ public class AuthController {
     private final JwtTokenService tokens;
     private final UserAccountService users;
     private final ObjectProvider<ClientRegistrationRepository> clientRegistrations;
+    private final Invoker invoker;
+    private final UserController userController;
 
     public AuthController(OtpService otp, OtpCodes codes, JwtTokenService tokens, UserAccountService users,
-                          ObjectProvider<ClientRegistrationRepository> clientRegistrations) {
+                          ObjectProvider<ClientRegistrationRepository> clientRegistrations,
+                          Invoker invoker, UserController userController) {
         this.otp = otp;
         this.codes = codes;
         this.tokens = tokens;
         this.users = users;
         this.clientRegistrations = clientRegistrations;
+        this.invoker = invoker;
+        this.userController = userController;
     }
 
     @PostMapping("/otp/request")
@@ -83,24 +98,26 @@ public class AuthController {
     @PostMapping("/register")
     @Operation(operationId = "register", summary = "Sign-up, last step: name and password; creates the account and signs in")
     public AuthToken register(@Valid @RequestBody RegisterRequest body) {
-        users.checkRegistrationDetails(body.name(), body.password());
-        OtpService.RedeemedTicket proof = otp.redeemTicket(body.ticket(), OtpPurpose.REGISTER);
-        UserAccount account = users.registerWithPassword(proof.email(), proof.requestedRole(), body.name(), body.password());
+        UserAccount account = invoker.execute(new CmdRegister(userController, body.ticket(), body.name(), body.password()));
         return tokenFor(account);
     }
 
     @PostMapping("/login")
     @Operation(operationId = "login", summary = "Log in with email and password")
     public AuthToken login(@Valid @RequestBody LoginRequest body) {
-        return tokenFor(users.authenticateWithPassword(body.email(), body.password()));
+        return tokenFor(invoker.execute(new CmdLogin(userController, new EmailPasswordCredentials(body.email(), body.password()))));
     }
 
     @PostMapping("/password/reset")
     @Operation(operationId = "resetPassword", summary = "Forgot password, last step: set a new password and sign in")
     public AuthToken resetPassword(@Valid @RequestBody PasswordResetRequest body) {
-        users.checkNewPassword(body.password());
-        OtpService.RedeemedTicket proof = otp.redeemTicket(body.ticket(), OtpPurpose.RESET_PASSWORD);
-        return tokenFor(users.resetPassword(proof.email(), body.password()));
+        return tokenFor(invoker.execute(new CmdUpdatePassword(userController, body.ticket(), body.password())));
+    }
+
+    @PostMapping("/token/refresh")
+    @Operation(operationId = "refreshToken", summary = "A fresh access token for the signed-in user, before the current one expires")
+    public AuthToken refreshToken(@AuthenticationPrincipal Jwt jwt) {
+        return tokenFor(invoker.execute(new CmdRefreshToken(userController, jwt.getSubject())));
     }
 
     @GetMapping("/me")
@@ -124,6 +141,11 @@ public class AuthController {
         boolean google = clientRegistrations.getIfAvailable() != null;
         return new AuthProviders(true, google,
                 google ? SecurityConfig.AUTHORIZE_BASE_URI + "/" + GoogleOAuth2ClientConfig.REGISTRATION_ID : null);
+    }
+
+    private AuthToken tokenFor(AuthResult result) {
+        JwtTokenService.IssuedToken token = result.token();
+        return new AuthToken(token.value(), "Bearer", token.expiresInSeconds(), token.expiresAt(), AuthUser.of(result.account()));
     }
 
     private AuthToken tokenFor(UserAccount account) {

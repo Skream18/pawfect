@@ -1,14 +1,14 @@
 package hk.pawfect.auth.config;
 
 import hk.pawfect.auth.AuthTime;
+import hk.pawfect.auth.command.Invoker;
+import hk.pawfect.auth.command.UserController;
 import hk.pawfect.auth.jwt.JwtActorBridgeFilter;
-import hk.pawfect.auth.jwt.JwtTokenService;
 import hk.pawfect.auth.jwt.ProblemJsonSecurityHandlers;
 import hk.pawfect.auth.oauth2.GoogleLoginFailureHandler;
 import hk.pawfect.auth.oauth2.GoogleLoginSuccessHandler;
 import hk.pawfect.auth.oauth2.SignedCookieAuthorizationRequestRepository;
 import hk.pawfect.auth.oauth2.StatelessAuthorizedClientRepository;
-import hk.pawfect.auth.user.UserAccountService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
@@ -58,8 +58,8 @@ public class SecurityConfig {
                                                    JwtDecoder jwtDecoder,
                                                    JwtAuthenticationConverter jwtAuthenticationConverter,
                                                    ObjectProvider<ClientRegistrationRepository> clientRegistrations,
-                                                   UserAccountService users,
-                                                   JwtTokenService tokens,
+                                                   Invoker invoker,
+                                                   UserController userController,
                                                    AuthKeys keys,
                                                    AuthTime time) throws Exception {
         AuthenticationEntryPoint entryPoint = ProblemJsonSecurityHandlers.authenticationEntryPoint();
@@ -84,7 +84,7 @@ public class SecurityConfig {
                                 .decoder(jwtDecoder)
                                 .jwtAuthenticationConverter(jwtAuthenticationConverter)))
                 .authorizeHttpRequests(authorize -> {
-                    authorize.requestMatchers("/api/auth/me").authenticated();
+                    authorize.requestMatchers("/api/auth/me", "/api/auth/token/refresh").authenticated();
                     authorize.requestMatchers("/api/auth/**", "/v3/api-docs/**", "/error").permitAll();
                     if (properties.enforceJwt()) {
                         authorize.requestMatchers("/api/**").authenticated();
@@ -104,7 +104,7 @@ public class SecurityConfig {
                             .authorizationRequestRepository(new SignedCookieAuthorizationRequestRepository(keys, properties, time)))
                     .redirectionEndpoint(endpoint -> endpoint.baseUri(CALLBACK_URI_PATTERN))
                     .authorizedClientRepository(new StatelessAuthorizedClientRepository())
-                    .successHandler(new GoogleLoginSuccessHandler(users, tokens, properties))
+                    .successHandler(new GoogleLoginSuccessHandler(invoker, userController, properties))
                     .failureHandler(new GoogleLoginFailureHandler(properties)));
         }
         return http.build();

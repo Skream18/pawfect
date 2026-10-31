@@ -1,10 +1,15 @@
 package hk.pawfect.auth.oauth2;
 
 import hk.pawfect.auth.AuthException;
+import hk.pawfect.auth.command.CmdLogin;
+import hk.pawfect.auth.command.Invoker;
+import hk.pawfect.auth.command.UserController;
 import hk.pawfect.auth.config.AuthProperties;
 import hk.pawfect.auth.jwt.JwtTokenService;
+import hk.pawfect.auth.provider.AuthResult;
+import hk.pawfect.auth.provider.GoogleAuth;
+import hk.pawfect.auth.provider.ThirdPartyCredentials;
 import hk.pawfect.auth.user.UserAccount;
-import hk.pawfect.auth.user.UserAccountService;
 import hk.pawfect.shared.Role;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -29,13 +34,13 @@ public class GoogleLoginSuccessHandler implements AuthenticationSuccessHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GoogleLoginSuccessHandler.class);
 
-    private final UserAccountService users;
-    private final JwtTokenService tokens;
+    private final Invoker invoker;
+    private final UserController userController;
     private final String callbackUrl;
 
-    public GoogleLoginSuccessHandler(UserAccountService users, JwtTokenService tokens, AuthProperties properties) {
-        this.users = users;
-        this.tokens = tokens;
+    public GoogleLoginSuccessHandler(Invoker invoker, UserController userController, AuthProperties properties) {
+        this.invoker = invoker;
+        this.userController = userController;
         this.callbackUrl = properties.frontend().oauth2CallbackUrl();
     }
 
@@ -59,8 +64,11 @@ public class GoogleLoginSuccessHandler implements AuthenticationSuccessHandler {
         Role requestedRole = request.getAttribute(SignedCookieAuthorizationRequestRepository.REQUESTED_ROLE_ATTRIBUTE) instanceof Role r ? r : null;
 
         try {
-            UserAccount account = users.resolveGoogleUser(subject, email, emailVerified, name, requestedRole);
-            JwtTokenService.IssuedToken token = tokens.issue(account);
+            // Report 5.1.2: the third-party log-in goes through the Invoker and CmdLogin like any other log-in.
+            AuthResult result = invoker.execute(new CmdLogin(userController,
+                    new ThirdPartyCredentials(GoogleAuth.PROVIDER_NAME, subject, email, emailVerified, name, requestedRole)));
+            UserAccount account = result.account();
+            JwtTokenService.IssuedToken token = result.token();
             Map<String, String> fragment = new LinkedHashMap<>();
             fragment.put("access_token", token.value());
             fragment.put("token_type", "Bearer");

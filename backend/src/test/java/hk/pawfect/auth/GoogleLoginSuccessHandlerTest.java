@@ -1,7 +1,8 @@
 package hk.pawfect.auth;
 
+import hk.pawfect.auth.command.Invoker;
+import hk.pawfect.auth.command.UserController;
 import hk.pawfect.auth.config.AuthProperties;
-import hk.pawfect.auth.jwt.JwtTokenService;
 import hk.pawfect.auth.oauth2.GoogleLoginSuccessHandler;
 import hk.pawfect.auth.oauth2.SignedCookieAuthorizationRequestRepository;
 import hk.pawfect.auth.user.UserAccountService;
@@ -46,7 +47,10 @@ class GoogleLoginSuccessHandlerTest {
     private UserAccountService users;
 
     @Autowired
-    private JwtTokenService tokens;
+    private Invoker invoker;
+
+    @Autowired
+    private UserController userController;
 
     @Autowired
     private AuthProperties properties;
@@ -109,7 +113,7 @@ class GoogleLoginSuccessHandlerTest {
 
     private String redirectAfter(MockHttpServletRequest request, Authentication authentication) throws Exception {
         MockHttpServletResponse response = new MockHttpServletResponse();
-        new GoogleLoginSuccessHandler(users, tokens, properties).onAuthenticationSuccess(request, response, authentication);
+        new GoogleLoginSuccessHandler(invoker, userController, properties).onAuthenticationSuccess(request, response, authentication);
         return response.getRedirectedUrl();
     }
 

@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -54,6 +55,24 @@ public class UserAccountService {
     @Transactional(readOnly = true)
     public Optional<UserAccount> findById(String id) {
         return users.findById(id);
+    }
+
+    /** Every account, for administration (the report's user list). */
+    @Transactional(readOnly = true)
+    public List<UserAccount> findAll() {
+        return users.findAll();
+    }
+
+    /**
+     * Disables an account (report 4.3.2, issueSanction). A disabled account can no longer sign in or use its token;
+     * for an administrator acting on a user report or a failed verification.
+     */
+    @Transactional
+    public UserAccount disable(String userId) {
+        UserAccount account = users.findById(userId)
+                .orElseThrow(() -> new AuthException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "There's no account with this id."));
+        account.disable();
+        return account;
     }
 
     /** Fails with EMAIL_TAKEN or EMAIL_TAKEN_OTHER_ROLE if the email already has an account. */
