@@ -1,0 +1,19 @@
+-- Test fixtures only; production startup never seeds directory records.
+insert into pf_directory_accounts(id,name,role,email) select 'mei','Mei Lam','OWNER',null where not exists (select 1 from pf_directory_accounts where id='mei');
+insert into pf_directory_accounts(id,name,role,email) select 'kit','Kit Wong','OWNER',null where not exists (select 1 from pf_directory_accounts where id='kit');
+insert into pf_directory_accounts(id,name,role,email) select 'ada','Ada Cheung','OWNER',null where not exists (select 1 from pf_directory_accounts where id='ada');
+insert into pf_directory_accounts(id,name,role,email) select 'revan','Revan','OWNER',null where not exists (select 1 from pf_directory_accounts where id='revan');
+insert into pf_directory_accounts(id,name,role,email) select 'lin','Lin','OWNER',null where not exists (select 1 from pf_directory_accounts where id='lin');
+insert into pf_directory_accounts(id,name,role,email) select 'shahmeer','Shahmeer','SITTER',null where not exists (select 1 from pf_directory_accounts where id='shahmeer');
+insert into pf_directory_accounts(id,name,role,email) select 'wing','Wing Chan','SITTER',null where not exists (select 1 from pf_directory_accounts where id='wing');
+insert into pf_directory_accounts(id,name,role,email) select 'daniel','Daniel Ho','SITTER',null where not exists (select 1 from pf_directory_accounts where id='daniel');
+insert into pf_directory_accounts(id,name,role,email) select 'omar','Omar Siddiqui','SITTER',null where not exists (select 1 from pf_directory_accounts where id='omar');
+insert into pf_directory_accounts(id,name,role,email) select 'grace','Grace Leung','SITTER',null where not exists (select 1 from pf_directory_accounts where id='grace');
+insert into pf_directory_accounts(id,name,role,email) select 'priya','Priya Nair','SITTER',null where not exists (select 1 from pf_directory_accounts where id='priya');
+insert into pf_directory_accounts(id,name,role,email) select 'hana','Hana Sato','SITTER',null where not exists (select 1 from pf_directory_accounts where id='hana');
+insert into pf_directory_accounts(id,name,role,email) select 'ivy','Ivy Tsang','SITTER',null where not exists (select 1 from pf_directory_accounts where id='ivy');
+insert into pf_directory_accounts(id,name,role,email) select 'tom','Tom Fung','SITTER',null where not exists (select 1 from pf_directory_accounts where id='tom');
+insert into pf_directory_accounts(id,name,role,email) select 'joe','Joe Lau','SITTER',null where not exists (select 1 from pf_directory_accounts where id='joe');
+insert into pf_directory_accounts(id,name,role,email) select 'lena','Lena Kwok','SITTER',null where not exists (select 1 from pf_directory_accounts where id='lena');
+insert into pf_directory_accounts(id,name,role,email) select 'ravi','Ravi Menon','SITTER',null where not exists (select 1 from pf_directory_accounts where id='ravi');
+insert into pf_directory_accounts(id,name,role,email) select 'sam','Sam Yip','ADMIN',null where not exists (select 1 from pf_directory_accounts where id='sam');
