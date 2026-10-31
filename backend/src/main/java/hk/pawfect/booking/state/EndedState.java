@@ -8,11 +8,11 @@ import hk.pawfect.statemachine.Rule;
 
 import java.util.List;
 
-/** Declined, Expired and Cancelled: nothing more can happen, and chat is read-only. */
+/** Declined and Expired: nothing more can happen, and chat is read-only. (Cancelled has its own state.) */
 public record EndedState(BookingStatus status) implements BookingState {
 
     public EndedState {
-        if (!status.isTerminal() || status == BookingStatus.COMPLETED) {
+        if (status != BookingStatus.DECLINED && status != BookingStatus.EXPIRED) {
             throw new IllegalArgumentException(status + " is not an ended state");
         }
     }

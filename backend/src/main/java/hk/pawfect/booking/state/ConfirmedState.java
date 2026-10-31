@@ -1,11 +1,16 @@
 package hk.pawfect.booking.state;
 
 import hk.pawfect.booking.BookingAction;
+import hk.pawfect.booking.BookingContext;
 import hk.pawfect.booking.BookingSituation;
 import hk.pawfect.booking.BookingState;
 import hk.pawfect.booking.BookingStatus;
+import hk.pawfect.booking.CancellationReason;
+import hk.pawfect.shared.Actor;
+import hk.pawfect.shared.Role;
 import hk.pawfect.statemachine.Rule;
 
+import java.time.Instant;
 import java.util.List;
 
 import static hk.pawfect.booking.BookingGuards.ALWAYS;
@@ -19,7 +24,7 @@ import static hk.pawfect.shared.Role.SITTER;
 
 /**
  * Accepted and holding the sitter's dates; may still be unpaid. An unpaid booking is cancelled at the payment
- * deadline by {@code Booking.applyTimeouts}. Cancelling waits while a charge is in flight, so a charge can't
+ * deadline by {@link #applyTimeout}. Cancelling waits while a charge is in flight, so a charge can't
  * succeed after its booking is gone.
  */
 public final class ConfirmedState implements BookingState {
@@ -40,5 +45,25 @@ public final class ConfirmedState implements BookingState {
     @Override
     public List<Rule<BookingSituation, BookingAction, BookingStatus>> rules() {
         return RULES;
+    }
+
+    @Override
+    public void onEntered(BookingContext ctx, Instant now, boolean bySystem) {
+        ctx.openPaymentWindow(now);
+    }
+
+    @Override
+    public boolean applyTimeout(BookingContext ctx, Instant now) {
+        if (now.isBefore(ctx.paymentDeadline()) || ctx.hasSucceededCharge() || ctx.hasChargeInFlight()) return false;
+        ctx.enter(BookingStatus.CANCELLED, now, true);
+        ctx.recordCancellationReason(CancellationReason.PAYMENT_NOT_COMPLETED);
+        return true;
+    }
+
+    @Override
+    public void onCancelled(BookingContext ctx, Actor actor) {
+        ctx.recordCancellationReason(actor.role() == Role.OWNER
+                ? CancellationReason.OWNER_CANCELLED
+                : CancellationReason.SITTER_CANCELLED);
     }
 }
