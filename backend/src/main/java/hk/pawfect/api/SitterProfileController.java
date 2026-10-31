@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -39,6 +40,17 @@ public class SitterProfileController {
             @Parameter(description = ActorResolver.HEADER_DESCRIPTION) @RequestHeader(ActorResolver.HEADER) String actorHeader) {
         Actor actor = actors.parse(actorHeader);
         return profiles.show(actor)
+                .map(profile -> ResponseEntity.ok(view(profile)))
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    @GetMapping("/{sitterId}")
+    @Operation(operationId = "getApplicantProfile", summary = "A sitter's profile, for that sitter or a reviewing admin")
+    public ResponseEntity<SitterProfileView> getFor(
+            @PathVariable String sitterId,
+            @Parameter(description = ActorResolver.HEADER_DESCRIPTION) @RequestHeader(ActorResolver.HEADER) String actorHeader) {
+        Actor actor = actors.parse(actorHeader);
+        return profiles.showTo(actor, sitterId)
                 .map(profile -> ResponseEntity.ok(view(profile)))
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }

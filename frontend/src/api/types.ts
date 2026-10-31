@@ -8,6 +8,8 @@ export type {
   BookingView,
   CancellationReason,
   DeclineReason,
+  DocumentKind,
+  DocumentView,
   FailureReason,
   Money,
   PaymentMethod,

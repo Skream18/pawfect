@@ -74,6 +74,28 @@ class SitterProfileControllerTest {
     }
 
     @Test
+    void anAdminCanReadTheApplicantsProfile() throws Exception {
+        String sitter = sitter();
+        String id = sitter.substring("SITTER:".length());
+
+        mvc.perform(get("/api/sitter-profile/" + id).header(ActorResolver.HEADER, "ADMIN:sam"))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(put("/api/sitter-profile")
+                        .header(ActorResolver.HEADER, sitter)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileJson("tai-hang", BIO, 8_000, 5)))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/sitter-profile/" + id).header(ActorResolver.HEADER, "ADMIN:sam"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bio").value(BIO));
+
+        mvc.perform(get("/api/sitter-profile/" + id).header(ActorResolver.HEADER, "OWNER:mei"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void anOwnerCannotSaveASitterProfile() throws Exception {
         mvc.perform(put("/api/sitter-profile")
                         .header(ActorResolver.HEADER, "OWNER:mei")

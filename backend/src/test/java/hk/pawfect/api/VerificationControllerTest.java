@@ -28,6 +28,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -134,6 +136,28 @@ class VerificationControllerTest {
                 .andExpect(jsonPath("$.documents[0].kind").value("GOVERNMENT_ID"))
                 .andExpect(jsonPath("$.documents[0].fileName").value("hkid.pdf"))
                 .andExpect(jsonPath("$.documents[1].fileName").value("address-v2.pdf"));
+    }
+
+    @Test
+    void theSitterAndAdminCanOpenAStoredDocument() throws Exception {
+        String sitter = sitter();
+        saveProfile(sitter);
+        String id = submit(sitter);
+
+        mvc.perform(get("/api/verification-applications/" + id).header(ActorResolver.HEADER, sitter))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.documents[0].kind").value("GOVERNMENT_ID"))
+                .andExpect(jsonPath("$.documents[0].fileName").value("hkid.pdf"));
+
+        mvc.perform(get("/api/verification-applications/" + id + "/documents/GOVERNMENT_ID")
+                        .header(ActorResolver.HEADER, ADMIN))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/pdf"))
+                .andExpect(header().string("Content-Disposition", "inline; filename=\"hkid.pdf\""))
+                .andExpect(content().bytes(new byte[] {'%', 'P', 'D', 'F'}));
+
+        mvc.perform(get("/api/verification-applications/" + id).header(ActorResolver.HEADER, "OWNER:mei"))
+                .andExpect(status().isNotFound());
     }
 
     private String submit(String sitter) throws Exception {

@@ -2,7 +2,9 @@ package hk.pawfect.profile;
 
 import hk.pawfect.account.ActivatedSitters;
 import hk.pawfect.shared.Actor;
+import hk.pawfect.shared.ForbiddenException;
 import hk.pawfect.shared.Money;
+import hk.pawfect.shared.Role;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +26,15 @@ public class SitterProfileService {
     public Optional<SitterProfile> show(Actor actor) {
         sitters.require(actor);
         return profiles.findBySitterId(actor.userId());
+    }
+
+    /** The sitter sees their own profile. An admin sees it while reviewing the application. */
+    @Transactional(readOnly = true)
+    public Optional<SitterProfile> showTo(Actor actor, String sitterId) {
+        if (actor.role() != Role.ADMIN && !actor.is(Role.SITTER, sitterId)) {
+            throw new ForbiddenException("You can't see this profile");
+        }
+        return profiles.findBySitterId(sitterId);
     }
 
     @Transactional

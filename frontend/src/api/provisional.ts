@@ -132,7 +132,13 @@ export interface SitterProfileDraft {
   radiusKm: number
 }
 
-export interface ApplicationActionInput {
+/** The two files Submit Verification Documents sends. A resubmit may include only the one being replaced. */
+export interface VerificationUpload {
+  governmentId?: File
+  proofOfAddress?: File
+}
+
+export interface ApplicationActionInput extends VerificationUpload {
   documents?: string[]
   method?: 'MANUAL' | 'PROVIDER'
   passed?: boolean

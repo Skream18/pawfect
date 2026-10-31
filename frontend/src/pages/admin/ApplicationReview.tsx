@@ -1,8 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, clock } from '../../api/client'
-import { backgroundCheckLabel, petTypeLabel, verificationStatusLabel } from '../../api/labels'
-import { demo } from '../../api/mock/mockApi'
+import { backgroundCheckLabel, documentKindLabel, petTypeLabel, verificationStatusLabel } from '../../api/labels'
 import { DISTRICTS, type ApplicationActionInput } from '../../api/provisional'
 import type { VerificationAction, VerificationApplicationView } from '../../api/types'
 import { useApi } from '../../api/useApi'
@@ -138,10 +137,10 @@ function Decision({ a, first }: { a: VerificationApplicationView; first: string 
             <span className="demo-tag">Demo</span> The provider’s result arrives on its own in the live app. Choose it here.
           </p>
           <div className="demo-panel-actions t-small">
-            <button type="button" className="text-button link" onClick={() => demo.providerResult(a.id, true)}>
+            <button type="button" className="text-button link" onClick={() => void api.recordProviderResult(actor, a.id, true).catch((err) => setError((err as Error).message))}>
               Provider: passed
             </button>
-            <button type="button" className="text-button link" onClick={() => demo.providerResult(a.id, false)}>
+            <button type="button" className="text-button link" onClick={() => void api.recordProviderResult(actor, a.id, false).catch((err) => setError((err as Error).message))}>
               Provider: didn’t pass
             </button>
           </div>
@@ -319,10 +318,15 @@ export default function ApplicationReview() {
               Documents
             </h2>
             <ul className="list panel">
-              {a.documents.map((d, i) => (
-                <li key={`${d}-${i}`} className="doc-slot">
-                  <span>{d}</span>
-                  <span className="t-small text-stone">Opens in the live app</span>
+              {a.documents.map((d) => (
+                <li key={d.kind} className="doc-slot">
+                  <span>
+                    {documentKindLabel[d.kind]}
+                    <span className="t-small text-stone"> · {d.fileName}</span>
+                  </span>
+                  <button type="button" className="text-button link t-small" onClick={() => void api.openVerificationDocument(actor, a.id, d.kind)}>
+                    Open
+                  </button>
                 </li>
               ))}
             </ul>

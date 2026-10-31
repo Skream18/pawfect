@@ -35,6 +35,7 @@ function problems(f: Form) {
     districtId: f.districtId ? undefined : 'Choose the district you live in.',
     bio: f.bio.trim().length >= 40 ? undefined : 'Write a few sentences about yourself, at least 40 characters.',
     petTypes: f.petTypes.length ? undefined : 'Choose at least one kind of pet.',
+    skills: f.skills.split('\n').some((skill) => skill.trim()) ? undefined : 'Add at least one skill.',
     rate: rate >= 50 && rate <= 2000 ? undefined : 'Set a nightly rate between HK$ 50 and HK$ 2,000.',
     radius: radius >= 1 && radius <= 20 ? undefined : 'Set a distance between 1 and 20 km.',
   }
@@ -43,7 +44,7 @@ function problems(f: Form) {
 const toDraft = (f: Form): SitterProfileDraft => ({
   districtId: f.districtId,
   bio: f.bio,
-  skills: f.skills.split('\n'),
+  skills: f.skills.split('\n').map((skill) => skill.trim()).filter(Boolean),
   petTypes: f.petTypes,
   nightlyRate: { amountMinor: Math.round(Number(f.rate) * 100), currency: 'HKD' },
   radiusKm: Number(f.radius),
@@ -190,10 +191,11 @@ function ProfileForm({ initial, hasApplication }: { initial: SitterProfileDraft 
 
       <div className="field" style={{ maxWidth: 560 }}>
         <label className="field-label" htmlFor="p-skills">
-          Skills (optional)
+          Skills
         </label>
         <p className="field-hint">One per line, e.g. Gives injections, or Handles anxious dogs.</p>
-        <textarea id="p-skills" className="textarea" value={form.skills} onChange={(e) => set('skills', e.target.value)} />
+        <textarea id="p-skills" className="textarea" value={form.skills} onChange={(e) => set('skills', e.target.value)} aria-invalid={!!shown.skills || undefined} />
+        {shown.skills && <p className="field-error">{shown.skills}</p>}
       </div>
 
       <div className="date-pair" style={{ maxWidth: 420 }}>

@@ -16,12 +16,12 @@ const MAX_BYTES = 10 * 1024 * 1024
 interface Props {
   /** "submit" needs both documents; "resubmit" needs at least one replacement. */
   mode: 'submit' | 'resubmit'
-  onSubmit: (fileNames: string[]) => Promise<void>
+  onSubmit: (files: { governmentId?: File; proofOfAddress?: File }) => Promise<void>
 }
 
-/** Submit Verification Documents (§3.2.2). In the demo only file names are sent; files never leave the device. */
+/** Submit Verification Documents (§3.2.2). The files are stored by the backend for an admin to open. */
 export function DocumentsForm({ mode, onSubmit }: Props) {
-  const [files, setFiles] = useState<Record<string, string>>({})
+  const [files, setFiles] = useState<Record<string, File>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -37,7 +37,7 @@ export function DocumentsForm({ mode, onSubmit }: Props) {
       return
     }
     setErrors((e) => ({ ...e, [key]: '' }))
-    setFiles((f) => ({ ...f, [key]: file.name }))
+    setFiles((f) => ({ ...f, [key]: file }))
   }
 
   const chosen = Object.values(files)
@@ -47,7 +47,7 @@ export function DocumentsForm({ mode, onSubmit }: Props) {
     setSending(true)
     setError(null)
     try {
-      await onSubmit(chosen)
+      await onSubmit({ governmentId: files.id, proofOfAddress: files.address })
     } catch (err) {
       setError((err as Error).message)
       setSending(false)
@@ -62,7 +62,7 @@ export function DocumentsForm({ mode, onSubmit }: Props) {
             <div className="stack" style={{ gap: 'var(--s-1)' }}>
               <span className="font-semibold">{doc.label}</span>
               <span className="t-small text-stone">{doc.spec}</span>
-              {files[doc.key] && <span className="t-small">Chosen: {files[doc.key]}</span>}
+              {files[doc.key] && <span className="t-small">Chosen: {files[doc.key].name}</span>}
               {errors[doc.key] && <span className="field-error">{errors[doc.key]}</span>}
             </div>
             <label className="btn btn-quiet doc-pick">
@@ -78,14 +78,14 @@ export function DocumentsForm({ mode, onSubmit }: Props) {
           </li>
         ))}
       </ul>
-      <p className="t-small text-stone">PDF, JPG or PNG, up to 10 MB each. In this demo, only the file names are sent.</p>
+      <p className="t-small text-stone">PDF, JPG or PNG, up to 10 MB each.</p>
 
       {ready && (
         <div className="note stack" style={{ gap: 'var(--s-2)' }}>
           <p className="t-body">You’re {mode === 'submit' ? 'submitting' : 'resubmitting'}:</p>
           <ul className="t-small" style={{ margin: 0, paddingLeft: '1.2em' }}>
-            {chosen.map((name) => (
-              <li key={name}>{name}</li>
+            {chosen.map((file) => (
+              <li key={file.name}>{file.name}</li>
             ))}
           </ul>
         </div>

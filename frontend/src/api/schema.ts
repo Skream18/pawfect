@@ -372,6 +372,14 @@ export interface components {
             unavailable: boolean;
         };
         /** @enum {string} */
+        DocumentKind: "GOVERNMENT_ID" | "PROOF_OF_ADDRESS";
+        DocumentView: {
+            fileName: string;
+            kind: components["schemas"]["DocumentKind"];
+            mediaType: string;
+            sizeBytes: number;
+        };
+        /** @enum {string} */
         VerificationAction: "START_REVIEW" | "START_BACKGROUND_CHECK" | "RECORD_BACKGROUND_CHECK_RESULT" | "REQUEST_REVISION" | "APPROVE" | "REJECT" | "RESUBMIT";
         VerificationApplicationView: {
             /** @description What the requesting user may do now, decided by the server */
@@ -382,7 +390,7 @@ export interface components {
             claimedBy?: string;
             /** Format: date-time */
             decidedAt?: string;
-            documents: string[];
+            documents: components["schemas"]["DocumentView"][];
             id: string;
             /** Format: date */
             reapplyAfter?: string;
@@ -416,6 +424,8 @@ export type BookingView = components['schemas']['BookingView'];
 export type CancellationReason = components['schemas']['CancellationReason'];
 export type DeclineReason = components['schemas']['DeclineReason'];
 export type DemoClockView = components['schemas']['DemoClockView'];
+export type DocumentKind = components['schemas']['DocumentKind'];
+export type DocumentView = components['schemas']['DocumentView'];
 export type FailureReason = components['schemas']['FailureReason'];
 export type Money = components['schemas']['Money'];
 export type PaymentMethod = components['schemas']['PaymentMethod'];

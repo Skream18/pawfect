@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { api } from '../../api/client'
-import { backgroundCheckLabel, verificationStatusLabel } from '../../api/labels'
+import { backgroundCheckLabel, documentKindLabel, verificationStatusLabel } from '../../api/labels'
 import type { VerificationApplicationView } from '../../api/types'
 import { useApi } from '../../api/useApi'
 import { useActor } from '../../app/useActor'
@@ -138,7 +138,7 @@ export default function ApplicationPage() {
             <h2 id="docs-title" className="section-title">
               Upload your documents
             </h2>
-            <DocumentsForm mode="submit" onSubmit={async (names) => void (await api.submitApplication(actor, names))} />
+            <DocumentsForm mode="submit" onSubmit={(files) => api.submitApplication(actor, files).then(() => undefined)} />
           </section>
         )}
 
@@ -151,7 +151,7 @@ export default function ApplicationPage() {
             </h2>
             <DocumentsForm
               mode="resubmit"
-              onSubmit={async (names) => void (await api.applicationAction(actor, a.id, 'RESUBMIT', { documents: names }))}
+              onSubmit={(files) => api.applicationAction(actor, a.id, 'RESUBMIT', files).then(() => undefined)}
             />
           </section>
         )}
@@ -161,9 +161,17 @@ export default function ApplicationPage() {
             <h2 id="sent-title" className="section-title">
               Documents you’ve sent
             </h2>
-            <ul className="t-small" style={{ margin: 0, paddingLeft: '1.2em' }}>
-              {a.documents.map((d, i) => (
-                <li key={`${d}-${i}`}>{d}</li>
+            <ul className="list panel">
+              {a.documents.map((d) => (
+                <li key={d.kind} className="doc-slot">
+                  <span>
+                    {documentKindLabel[d.kind]}
+                    <span className="t-small text-stone"> · {d.fileName}</span>
+                  </span>
+                  <button type="button" className="text-button link t-small" onClick={() => void api.openVerificationDocument(actor, a.id, d.kind)}>
+                    Open
+                  </button>
+                </li>
               ))}
             </ul>
           </section>

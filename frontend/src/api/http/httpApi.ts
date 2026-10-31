@@ -3,8 +3,8 @@ import { ApiError, type Actor } from '../errors'
 import { addPhotoUpdate, demo } from '../mock/mockApi'
 import { firstName, getDb, now, save, subscribe as mockSubscribe, systemMessage } from '../mock/store'
 import { iso } from '../mock/time'
-import type { BookingQuote, Message, Review } from '../provisional'
-import type { BookingAction, BookingView, TransactionView } from '../types'
+import type { ApplicationActionInput, BookingQuote, Message, Review, SitterProfileDraft, VerificationUpload } from '../provisional'
+import type { BookingAction, BookingView, DocumentKind, TransactionView, VerificationAction, VerificationApplicationView } from '../types'
 import { shortDate } from '../../lib/format'
 
 /** Booking actions the backend runs as their own endpoint. Sending messages and photos only needs a permission check. */
@@ -98,12 +98,13 @@ class ProblemError extends ApiError {
 
 async function send<T>(path: string, actor?: Actor, init: RequestInit = {}): Promise<T> {
   let response: Response
+  const form = typeof FormData !== 'undefined' && init.body instanceof FormData
   try {
     response = await fetch(path, {
       ...init,
       headers: {
         ...(actor ? { 'X-Pawfect-Actor': `${actor.role}:${actor.userId}` } : {}),
-        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(init.body && !form ? { 'Content-Type': 'application/json' } : {}),
         ...init.headers,
       },
     })
@@ -172,9 +173,51 @@ function announce(b: BookingView, actor: Actor, action: BookingAction) {
   if (text[action]) systemMessage(b.id, text[action])
 }
 
+const ACTION_ENDPOINTS: Partial<Record<VerificationAction, string>> = {
+  START_REVIEW: 'start-review',
+  START_BACKGROUND_CHECK: 'background-check',
+  RECORD_BACKGROUND_CHECK_RESULT: 'background-check/result',
+  REQUEST_REVISION: 'request-revision',
+  APPROVE: 'approve',
+  REJECT: 'reject',
+}
+
+function draftOf(profile: SitterProfileDraft & { documentsRequired?: boolean }): SitterProfileDraft {
+  return {
+    districtId: profile.districtId,
+    bio: profile.bio,
+    skills: profile.skills,
+    petTypes: profile.petTypes,
+    nightlyRate: profile.nightlyRate,
+    radiusKm: profile.radiusKm,
+  }
+}
+
+function verificationBody(action: VerificationAction, input: ApplicationActionInput): string | undefined {
+  switch (action) {
+    case 'START_BACKGROUND_CHECK':
+      return JSON.stringify({ method: input.method ?? 'MANUAL' })
+    case 'RECORD_BACKGROUND_CHECK_RESULT':
+      return JSON.stringify({ passed: input.passed ?? false })
+    case 'REQUEST_REVISION':
+      return JSON.stringify({ note: input.note, deadline: input.deadline })
+    case 'REJECT':
+      return JSON.stringify({ reason: input.reason, reapplyAfter: input.reapplyAfter })
+    default:
+      return undefined
+  }
+}
+
+function upload(files: VerificationUpload): FormData {
+  const body = new FormData()
+  if (files.governmentId) body.append('governmentId', files.governmentId)
+  if (files.proofOfAddress) body.append('proofOfAddress', files.proofOfAddress)
+  return body
+}
+
 /**
- * The real HTTP client for booking and scheduling. Everything else (sitter search and profiles, verification,
- * direct messages, sign-in) is someone else's backend to build and stays on the mock until then.
+ * Bookings, the calendar, transactions, sitter profiles and verification talk to the Java API.
+ * Sitter search, direct messages and sign-in stay on the mock.
  */
 export const httpApi: Pick<
   PawfectApi,
@@ -189,6 +232,16 @@ export const httpApi: Pick<
   | 'listTransactions'
   | 'listUnavailableDates'
   | 'setDateUnavailable'
+  | 'getMySitterProfile'
+  | 'saveSitterProfile'
+  | 'getApplicantProfile'
+  | 'getMyApplication'
+  | 'listApplications'
+  | 'getApplication'
+  | 'submitApplication'
+  | 'applicationAction'
+  | 'openVerificationDocument'
+  | 'recordProviderResult'
   | 'subscribe'
 > = {
   listBookings(actor) {
@@ -305,6 +358,97 @@ export const httpApi: Pick<
     })
     changed()
     return dates
+  },
+
+  async getMySitterProfile(actor) {
+    const profile = await send<SitterProfileDraft | undefined>('/api/sitter-profile', actor)
+    return profile ? draftOf(profile) : null
+  },
+
+  async saveSitterProfile(actor, profile) {
+    const saved = await send<SitterProfileDraft>('/api/sitter-profile', actor, {
+      method: 'PUT',
+      body: JSON.stringify({
+        ...profile,
+        skills: profile.skills.map((skill) => skill.trim()).filter(Boolean),
+      }),
+    })
+    changed()
+    return draftOf(saved)
+  },
+
+  async getApplicantProfile(actor, sitterId) {
+    const profile = await send<SitterProfileDraft | undefined>(`/api/sitter-profile/${encodeURIComponent(sitterId)}`, actor)
+    return profile ? draftOf(profile) : null
+  },
+
+  async getMyApplication(actor) {
+    const applications = await send<VerificationApplicationView[]>('/api/verification-applications', actor)
+    return applications.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))[0] ?? null
+  },
+
+  listApplications(actor) {
+    return send<VerificationApplicationView[]>('/api/verification-applications', actor)
+  },
+
+  getApplication(actor, id) {
+    return send<VerificationApplicationView>(`/api/verification-applications/${encodeURIComponent(id)}`, actor)
+  },
+
+  async submitApplication(actor, files) {
+    const application = await send<VerificationApplicationView>('/api/verification-applications', actor, {
+      method: 'POST',
+      body: upload(files),
+    })
+    changed()
+    return application
+  },
+
+  async applicationAction(actor, id, action, input: ApplicationActionInput = {}) {
+    const application =
+      action === 'RESUBMIT'
+        ? await send<VerificationApplicationView>(`/api/verification-applications/${encodeURIComponent(id)}/resubmit`, actor, {
+            method: 'POST',
+            body: upload(input),
+          })
+        : await send<VerificationApplicationView>(
+            `/api/verification-applications/${encodeURIComponent(id)}/${ACTION_ENDPOINTS[action]}`,
+            actor,
+            { method: 'POST', body: verificationBody(action, input) },
+          )
+    changed()
+    return application
+  },
+
+  async openVerificationDocument(actor, id, kind: DocumentKind) {
+    let response: Response
+    try {
+      response = await fetch(`/api/verification-applications/${encodeURIComponent(id)}/documents/${kind}`, {
+        headers: { 'X-Pawfect-Actor': `${actor.role}:${actor.userId}` },
+      })
+    } catch {
+      throw new ApiError(503, BACKEND_DOWN)
+    }
+    if (!response.ok) {
+      const problem = ((await response.json().catch(() => null)) ?? {}) as Problem
+      throw new ApiError(response.status, problem.detail ?? 'That document didn’t open.')
+    }
+    const blob = await response.blob()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.target = '_blank'
+    link.rel = 'noopener'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  },
+
+  async recordProviderResult(actor, id, passed) {
+    await send(`/api/verification-applications/${encodeURIComponent(id)}/background-check/provider-result`, actor, {
+      method: 'POST',
+      body: JSON.stringify({ passed }),
+    })
+    changed()
   },
 
   subscribe(listener) {

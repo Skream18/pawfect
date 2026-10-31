@@ -3,7 +3,9 @@ package hk.pawfect.verification;
 import hk.pawfect.account.ActivatedSitters;
 import hk.pawfect.profile.SitterProfileRepository;
 import hk.pawfect.shared.Actor;
+import hk.pawfect.shared.ForbiddenException;
 import hk.pawfect.shared.HongKong;
+import hk.pawfect.shared.Role;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +30,23 @@ public class VerificationService {
         this.applications = applications;
         this.profiles = profiles;
         this.sitters = sitters;
+    }
+
+    @Transactional(readOnly = true)
+    public VerificationApplication get(Actor actor, String id) {
+        VerificationApplication application = load(id);
+        if (actor.role() != Role.ADMIN && !actor.is(Role.SITTER, application.sitterId())) {
+            throw new VerificationNotFoundException(id);
+        }
+        return application;
+    }
+
+    @Transactional(readOnly = true)
+    public VerificationDocument document(Actor actor, String id, DocumentKind kind) {
+        return get(actor, id).documents().stream()
+                .filter(document -> document.kind() == kind)
+                .findFirst()
+                .orElseThrow(() -> new VerificationNotFoundException(id));
     }
 
     @Transactional
@@ -87,6 +106,21 @@ public class VerificationService {
     public VerificationApplication approve(Actor actor, String id, Instant now) {
         VerificationApplication application = load(id);
         application.approve(actor, now);
+        return applications.save(application);
+    }
+
+    /** The demo stand-in for a background-check provider calling back. */
+    @Transactional
+    public VerificationApplication recordProviderResult(Actor actor, String id, boolean passed, Instant now) {
+        if (actor.role() != Role.ADMIN) {
+            throw new ForbiddenException("Only an admin can record a provider result");
+        }
+        VerificationApplication application = load(id);
+        BackgroundCheck check = application.latestBackgroundCheck()
+                .filter(latest -> latest.method() == BackgroundCheckMethod.PROVIDER
+                        && latest.status() == BackgroundCheckStatus.PENDING)
+                .orElseThrow(() -> new IllegalStateException("There is no provider check waiting for a result"));
+        application.recordProviderResult(check.id(), passed, now);
         return applications.save(application);
     }
 

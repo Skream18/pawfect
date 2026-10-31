@@ -5,12 +5,15 @@ import hk.pawfect.shared.Role;
 import hk.pawfect.verification.BackgroundCheckMethod;
 import hk.pawfect.verification.DocumentKind;
 import hk.pawfect.verification.VerificationApplication;
+import hk.pawfect.verification.VerificationDocument;
 import hk.pawfect.verification.VerificationRepository;
 import hk.pawfect.verification.VerificationService;
 import hk.pawfect.verification.VerificationStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -57,6 +60,29 @@ public class VerificationController {
                 .filter(application -> !pending || isPending(application))
                 .map(application -> VerificationApplicationView.of(application, actor, now))
                 .toList();
+    }
+
+    @GetMapping("/{id}")
+    @Operation(operationId = "getVerificationApplication")
+    public VerificationApplicationView get(
+            @PathVariable String id,
+            @RequestHeader(ActorResolver.HEADER) String actorHeader) {
+        Actor actor = actors.parse(actorHeader);
+        return VerificationApplicationView.of(service.get(actor, id), actor, clock.instant());
+    }
+
+    @GetMapping("/{id}/documents/{kind}")
+    @Operation(operationId = "openVerificationDocument", summary = "The stored file, for the sitter or a reviewing admin")
+    public ResponseEntity<byte[]> document(
+            @PathVariable String id,
+            @PathVariable DocumentKind kind,
+            @RequestHeader(ActorResolver.HEADER) String actorHeader) {
+        VerificationDocument document = service.document(actors.parse(actorHeader), id, kind);
+        String filename = document.fileName().replace("\"", "");
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(document.mediaType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + filename + "\"")
+                .body(document.content());
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -109,6 +135,17 @@ public class VerificationController {
             @RequestHeader(ActorResolver.HEADER) String actorHeader) {
         if (request.passed() == null) throw new IllegalArgumentException("Say whether the background check passed");
         return act(id, actorHeader, (actor, now) -> service.recordBackgroundCheckResult(actor, id, request.passed(), now));
+    }
+
+    @PostMapping("/{id}/background-check/provider-result")
+    @Operation(operationId = "recordProviderBackgroundCheckResult",
+            summary = "Demo stand-in for the background-check provider calling back")
+    public VerificationApplicationView recordProviderResult(
+            @PathVariable String id,
+            @RequestBody BackgroundCheckResultRequest request,
+            @RequestHeader(ActorResolver.HEADER) String actorHeader) {
+        if (request.passed() == null) throw new IllegalArgumentException("Say whether the background check passed");
+        return act(id, actorHeader, (actor, now) -> service.recordProviderResult(actor, id, request.passed(), now));
     }
 
     @PostMapping("/{id}/request-revision")
