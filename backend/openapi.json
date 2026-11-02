@@ -654,6 +654,41 @@
         "tags" : [ "sitter-profile-controller" ]
       }
     },
+    "/api/sitter-profile/{sitterId}" : {
+      "get" : {
+        "operationId" : "getApplicantProfile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sitterId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later.",
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SitterProfileView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "A sitter's profile, for that sitter or a reviewing admin",
+        "tags" : [ "sitter-profile-controller" ]
+      }
+    },
     "/api/transactions" : {
       "get" : {
         "operationId" : "listTransactions",
@@ -770,6 +805,39 @@
         "tags" : [ "verification-controller" ]
       }
     },
+    "/api/verification-applications/{id}" : {
+      "get" : {
+        "operationId" : "getVerificationApplication",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerificationApplicationView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "verification-controller" ]
+      }
+    },
     "/api/verification-applications/{id}/approve" : {
       "post" : {
         "operationId" : "approveVerification",
@@ -847,6 +915,50 @@
         "tags" : [ "verification-controller" ]
       }
     },
+    "/api/verification-applications/{id}/background-check/provider-result" : {
+      "post" : {
+        "operationId" : "recordProviderBackgroundCheckResult",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BackgroundCheckResultRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerificationApplicationView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Demo stand-in for the background-check provider calling back",
+        "tags" : [ "verification-controller" ]
+      }
+    },
     "/api/verification-applications/{id}/background-check/result" : {
       "post" : {
         "operationId" : "recordBackgroundCheckResult",
@@ -887,6 +999,48 @@
             "description" : "OK"
           }
         },
+        "tags" : [ "verification-controller" ]
+      }
+    },
+    "/api/verification-applications/{id}/documents/{kind}" : {
+      "get" : {
+        "operationId" : "openVerificationDocument",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "kind",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/DocumentKind"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The stored file, for the sitter or a reviewing admin",
         "tags" : [ "verification-controller" ]
       }
     },

@@ -48,3 +48,17 @@ Sign-in is still the `X-Pawfect-Actor` header. Replacing it was left out of this
 **3. Seeding would have reset live rows.** The in-memory repository was empty on every startup, so `DemoData` inserted the sample applications unconditionally. After the move to Postgres that insert would have run again and written the sample state back over a case an administrator had already decided. Seeding now runs only when `va-submitted` is not already stored. Bookings were already guarded the same way.
 
 **4. The file column was not a type the test database accepts.** The first mapping emitted `blob`. H2, started in PostgreSQL mode to match Supabase, rejected the DDL with `Unknown data type: "BLOB"`, and `VerificationControllerTest` could not insert a document. The column is `bytea` ([VerificationDocumentEmbeddable](../backend/src/main/java/hk/pawfect/verification/persistence/VerificationDocumentEmbeddable.java)), which Postgres stores and which that H2 mode accepts. The repository test reloads the bytes, because the API view deliberately leaves them out.
+
+## Design principles and verification evidence
+
+The implementation applies the principles from the project report where they fit the existing design:
+
+- **Open-Closed Principle:** verification transitions are declared as `Rule` values in `VerificationState` and evaluated by the generic `StateMachine`; adding a state-specific rule does not require changing the transition engine. `VerificationApplicationTest` exhaustively compares declared allowed actions with actual transition behavior.
+- **Single Responsibility Principle:** `VerificationApplication` owns domain invariants and transitions, `VerificationService` orchestrates repositories and actor preconditions, persistence mappers translate storage, and `VerificationController` translates HTTP requests and responses. The service, repository, and controller tests exercise these boundaries independently.
+- **Dependency Inversion Principle:** `VerificationService` depends on `VerificationRepository`, `SitterProfileRepository`, and `ActivatedSitters` abstractions, while `VerificationController` receives its repository, service, actor resolver, and clock. Unit tests use in-memory implementations and deterministic time; repository tests use the H2 adapter.
+
+Reproducible checks:
+
+- `cd backend && ./mvnw verify` — backend tests, JaCoCo report, and the 85% line-coverage gate.
+- `cd frontend && npm test` — frontend verification-rule and document-upload tests.
+- `cd frontend && npm run build && npm run lint` — frontend type/build and lint checks.
