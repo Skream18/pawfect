@@ -4,7 +4,13 @@ import java.util.stream.Collectors;
 /** Email-safe app styling: inline CSS, table layout, and system font fallbacks. */
 public final class PawfectEmailTemplate {
     private PawfectEmailTemplate() {}
-    private static String body(String text) { return text.stripTrailing().replace("Warm regards,\nThe Pawfect Team\nPet care, with peace of mind.", "").stripTrailing().replaceFirst("\\n\\nPawfect$", ""); }
+    private static String body(String text) {
+        String value=text.stripTrailing();
+        String signoff="Warm regards,\nThe Pawfect Team\nPet care, with peace of mind.";
+        // Strip only the generated trailing sign-off, never matching words inside a review.
+        if(value.endsWith(signoff)) value=value.substring(0,value.length()-signoff.length()).stripTrailing();
+        return value.replaceFirst("\\n\\nPawfect$", "");
+    }
     public static String plainText(String text) {
         return body(text)+"\n\nWarm regards,\nThe Pawfect Team\nPet care, with peace of mind.\nHong Kong\n\nQuestions or need assistance? Contact us at prin.sasuke@gmail.com.";
     }

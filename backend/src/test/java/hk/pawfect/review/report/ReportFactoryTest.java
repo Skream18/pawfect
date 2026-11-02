@@ -1,11 +1,11 @@
 package hk.pawfect.review.report;
-import hk.pawfect.review.review.ReviewProblem;
-import hk.pawfect.review.review.ReviewViews;
+import hk.pawfect.review.api.ReviewProblem;
+import hk.pawfect.review.api.ReviewViews;
 
 import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import static org.assertj.core.api.Assertions.*;
-import static hk.pawfect.review.review.ReviewViews.*;
+import static hk.pawfect.review.api.ReviewViews.*;
 class ReportFactoryTest {
     @Test void validatesCategoryAndDescription() {
         var f=new ReportFactory();

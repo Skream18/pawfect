@@ -1,4 +1,5 @@
 package hk.pawfect.review.notification;
+import hk.pawfect.review.persistence.ReviewEntity;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.*;
 class PawfectEmailTemplateTest {
@@ -17,4 +18,14 @@ class PawfectEmailTemplateTest {
         assertThat(PawfectEmailTemplate.plainText("Hello\n\nPawfect")).isEqualTo("Hello\n\nWarm regards,\nThe Pawfect Team\nPet care, with peace of mind.\nHong Kong\n\nQuestions or need assistance? Contact us at prin.sasuke@gmail.com.");
     }
 
+
+    @Test void reviewEmailPreservesSignoffWordsInsideTheOwnersComment() {
+        String quoted="Warm regards,\nThe Pawfect Team\nPet care, with peace of mind.";
+        var review=new hk.pawfect.review.persistence.ReviewEntity();
+        review.rating=5;review.bookingId="booking-email-content";
+        review.comment="The sitter included this note:\n"+quoted+"\nThank you for the care.";
+        String message=NotificationText.review("Wing","Mei",review);
+        assertThat(PawfectEmailTemplate.plainText(message)).contains(review.comment);
+        assertThat(PawfectEmailTemplate.html("New review",message)).contains(quoted.replace("\n","<br>"));
+    }
 }

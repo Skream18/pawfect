@@ -1,5 +1,5 @@
 package hk.pawfect.api;
-import hk.pawfect.review.review.ReviewProblem;
+import hk.pawfect.review.api.ReviewProblem;
 
 
 import hk.pawfect.booking.BookingNotFoundException;
@@ -13,8 +13,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
-    @ExceptionHandler(hk.pawfect.review.review.ReviewProblem.class)
-    ProblemDetail reviewProblem(hk.pawfect.review.review.ReviewProblem e) {
+    @ExceptionHandler(hk.pawfect.review.api.ReviewProblem.class)
+    ProblemDetail reviewProblem(hk.pawfect.review.api.ReviewProblem e) {
         return ProblemDetail.forStatusAndDetail(e.getStatusCode(), e.getReason());
     }
 

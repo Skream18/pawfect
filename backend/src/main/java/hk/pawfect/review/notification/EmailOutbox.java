@@ -1,6 +1,8 @@
 package hk.pawfect.review.notification;
+import hk.pawfect.review.persistence.EmailJobRepository;
+import hk.pawfect.review.persistence.MessageRepository;
 import hk.pawfect.review.account.AccountDirectory;
-import hk.pawfect.review.review.ReviewProblem;
+import hk.pawfect.review.api.ReviewProblem;
 
 import java.time.Clock;import java.time.temporal.ChronoUnit;import org.springframework.stereotype.Service;import org.springframework.transaction.annotation.Transactional;
 @Service public class EmailOutbox {

@@ -1,6 +1,10 @@
 package hk.pawfect.review.notification;
+import hk.pawfect.review.persistence.EmailJobEntity;
+import hk.pawfect.review.persistence.EmailJobRepository;
+import hk.pawfect.review.persistence.MessageEntity;
+import hk.pawfect.review.persistence.MessageRepository;
 import hk.pawfect.review.account.AccountDirectory;
-import hk.pawfect.review.review.ReviewProblem;
+import hk.pawfect.review.api.ReviewProblem;
 
 import org.junit.jupiter.api.*;import java.time.*;import java.util.*;import static org.assertj.core.api.Assertions.*;import static org.mockito.Mockito.*;
 class EmailOutboxTest {
@@ -24,5 +28,27 @@ class EmailOutboxTest {
   var order=inOrder(dispatcher);
   for(String id:ids) order.verify(dispatcher).deliver(id);
   verifyNoMoreInteractions(dispatcher);
+ }
+
+ @org.junit.jupiter.params.ParameterizedTest
+ @org.junit.jupiter.params.provider.ValueSource(strings={"WAITING_CONFIGURATION","WAITING_RECIPIENT","RETRY"})
+ void deliveryRecoversWhenTheBlockingConditionClears(String expectedState) {
+  if(expectedState.equals("WAITING_CONFIGURATION")) when(gateway.configured()).thenReturn(false);
+  else if(expectedState.equals("WAITING_RECIPIENT")) when(directory.find("mei")).thenReturn(new AccountDirectory.Entry("mei","Mei","OWNER",""));
+  else when(gateway.send(anyString(),anyString(),anyString())).thenThrow(new IllegalStateException("temporary")).thenReturn(new EmailGateway.Receipt("<recovered@example.test>","250 accepted"));
+  worker.deliver(job.id);assertThat(job.status).isEqualTo(expectedState);
+  Instant due=job.nextAttemptAt;
+  when(gateway.configured()).thenReturn(true);
+  when(directory.find("mei")).thenReturn(new AccountDirectory.Entry("mei","Mei","OWNER","mei@example.test"));
+  var resumed=new EmailOutbox(jobs,messages,directory,gateway,Clock.fixed(due,ZoneOffset.UTC));
+  resumed.deliver(job.id);resumed.deliver(job.id);
+  assertThat(job.status).isEqualTo("SENT");assertThat(job.lastError).isNull();assertThat(job.nextAttemptAt).isNull();
+  assertThat(job.attempts).isEqualTo(expectedState.equals("RETRY")?2:1);
+  verify(gateway,times(expectedState.equals("RETRY")?2:1)).send(anyString(),anyString(),anyString());
+ }
+ @Test void missingSourceMessageNeverConsumesAnAttemptOrCallsSmtp() {
+  when(messages.findById("m")).thenReturn(Optional.empty());
+  assertThatThrownBy(() -> worker.deliver(job.id)).isInstanceOf(ReviewProblem.class).hasMessageContaining("source message missing");
+  assertThat(job.attempts).isZero();verify(gateway,never()).send(anyString(),anyString(),anyString());
  }
 }

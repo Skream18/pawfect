@@ -1,7 +1,7 @@
 package hk.pawfect.review.notification;
 import hk.pawfect.review.account.AccountDirectory;
 import hk.pawfect.review.account.AccountStatus;
-import hk.pawfect.review.review.ReviewProblem;
+import hk.pawfect.review.api.ReviewProblem;
 
 import hk.pawfect.shared.Actor;
 import org.springframework.stereotype.Service;

@@ -1,5 +1,7 @@
 package hk.pawfect.review.account;
-import hk.pawfect.review.review.ReviewProblem;
+import hk.pawfect.review.persistence.DirectoryAccountEntity;
+import hk.pawfect.review.persistence.DirectoryAccountRepository;
+import hk.pawfect.review.api.ReviewProblem;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

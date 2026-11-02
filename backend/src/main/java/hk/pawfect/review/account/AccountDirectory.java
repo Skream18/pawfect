@@ -1,5 +1,5 @@
 package hk.pawfect.review.account;
-import hk.pawfect.review.review.ReviewProblem;
+import hk.pawfect.review.api.ReviewProblem;
 
 import java.util.List;
 /** Read-only identity integration seam. DatabaseAccountDirectory reads the existing account table and persisted legacy identities. */

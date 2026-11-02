@@ -1,13 +1,13 @@
 package hk.pawfect.review.report;
-import hk.pawfect.review.review.ReviewProblem;
-import hk.pawfect.review.review.ReviewViews;
+import hk.pawfect.review.api.ReviewProblem;
+import hk.pawfect.review.api.ReviewViews;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.*;
 import java.util.*;
 import static org.assertj.core.api.Assertions.*;
-import static hk.pawfect.review.review.ReviewViews.*;
+import static hk.pawfect.review.api.ReviewViews.*;
 class EvidenceValidatorTest {
     EvidenceValidator validator=new EvidenceValidator();
     EvidenceInput file(String name,String type,byte[] bytes) {return new EvidenceInput(name,type,bytes.length,"data:"+type+";base64,"+Base64.getEncoder().encodeToString(bytes));}
@@ -42,5 +42,22 @@ class EvidenceValidatorTest {
         var input=file("evidence.pdf","application/pdf","%PDF-1.7".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
         if(accepted) assertThat(validator.validate(Collections.nCopies(count,input),"report")).hasSize(count);
         else assertThatThrownBy(() -> validator.validate(Collections.nCopies(count,input),"report")).isInstanceOf(ReviewProblem.class);
+    }
+
+    static java.util.stream.Stream<String> unsafeNames() {
+        return java.util.stream.Stream.of("folder\\proof.pdf","..\\proof.pdf","proof"+(char)0+".pdf");
+    }
+    @ParameterizedTest @MethodSource("unsafeNames")
+    void rejectsWindowsPathsAndControlCharacters(String name) {
+        var proof=file(name,"application/pdf","%PDF-1.7".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        assertThatThrownBy(() -> validator.validate(List.of(proof),"report")).isInstanceOf(ReviewProblem.class);
+    }
+
+    @ParameterizedTest(name="reject mismatched {0} signature {1}")
+    @CsvSource({"image/jpeg,00d8ff","image/jpeg,ff00ff","image/jpeg,ffd800","image/webp,4e4f50453132333457454250"})
+    void rejectsSameLengthFilesWithCorruptMagicBytes(String type,String hex) {
+        var proof=file("proof",type,java.util.HexFormat.of().parseHex(hex));
+        assertThatThrownBy(() -> validator.validate(List.of(proof),"r"))
+            .isInstanceOf(ReviewProblem.class).hasMessageContaining("does not match");
     }
 }

@@ -1,5 +1,5 @@
 package hk.pawfect.review.notification;
-import hk.pawfect.review.report.ReportEntity;
+import hk.pawfect.review.persistence.ReportEntity;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;

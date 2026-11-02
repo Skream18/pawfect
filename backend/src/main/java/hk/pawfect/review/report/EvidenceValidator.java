@@ -1,10 +1,11 @@
 package hk.pawfect.review.report;
-import hk.pawfect.review.review.ReviewProblem;
-import hk.pawfect.review.review.ReviewViews;
+import hk.pawfect.review.persistence.EvidenceEntity;
+import hk.pawfect.review.api.ReviewProblem;
+import hk.pawfect.review.api.ReviewViews;
 
 import java.util.*;
 import org.springframework.stereotype.Component;
-import static hk.pawfect.review.review.ReviewViews.*;
+import static hk.pawfect.review.api.ReviewViews.*;
 @Component
 public class EvidenceValidator {
     public List<EvidenceEntity> validate(List<EvidenceInput> inputs, String reportId) {
@@ -12,7 +13,7 @@ public class EvidenceValidator {
         if(inputs.size()>3) throw ReviewProblem.bad("Attach up to 3 evidence files.");
         List<EvidenceEntity> result=new ArrayList<>();
         for(var input:inputs) {
-            if(input==null || input.name()==null || input.name().isBlank() || input.name().length()>200 || input.name().matches(".*[\\/\r\n].*")) throw ReviewProblem.bad("Invalid attachment name.");
+            if(input==null || input.name()==null || input.name().isBlank() || input.name().length()>200 || input.name().chars().anyMatch(ch -> ch=='/' || ch=='\\' || Character.isISOControl(ch))) throw ReviewProblem.bad("Invalid attachment name.");
             if(input.type()==null || !Set.of("image/png","image/jpeg","image/webp","application/pdf").contains(input.type())) throw ReviewProblem.bad("Use PNG, JPEG, WebP, or PDF files.");
             if(input.size()<1 || input.size()>524288 || input.dataUrl()==null || input.dataUrl().length()>700000) throw ReviewProblem.bad("Evidence files must be non-empty and at most 512 KB.");
             String prefix="data:"+input.type()+";base64,";

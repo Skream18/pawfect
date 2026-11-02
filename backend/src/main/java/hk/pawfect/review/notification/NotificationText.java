@@ -1,6 +1,6 @@
 package hk.pawfect.review.notification;
-import hk.pawfect.review.report.ReportEntity;
-import hk.pawfect.review.review.ReviewEntity;
+import hk.pawfect.review.persistence.ReportEntity;
+import hk.pawfect.review.persistence.ReviewEntity;
 
 
 /** Recipient-specific wording shared by the inbox and email outbox. */

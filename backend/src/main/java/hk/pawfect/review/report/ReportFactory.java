@@ -1,11 +1,12 @@
 package hk.pawfect.review.report;
-import hk.pawfect.review.review.ReviewProblem;
-import hk.pawfect.review.review.ReviewViews;
+import hk.pawfect.review.persistence.ReportEntity;
+import hk.pawfect.review.api.ReviewProblem;
+import hk.pawfect.review.api.ReviewViews;
 
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
-import static hk.pawfect.review.review.ReviewViews.*;
+import static hk.pawfect.review.api.ReviewViews.*;
 @Component
 public class ReportFactory {
     public ReportEntity create(String reporter, String target, String reviewId, Reason reason, String details, Instant at) {

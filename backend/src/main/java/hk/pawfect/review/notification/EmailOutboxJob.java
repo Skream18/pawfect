@@ -1,4 +1,5 @@
 package hk.pawfect.review.notification;
+import hk.pawfect.review.persistence.EmailJobRepository;
 import org.springframework.stereotype.Component;import org.springframework.scheduling.annotation.Scheduled;import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;import java.time.Clock;
 @Component @ConditionalOnProperty(name="pawfect.mail.worker-enabled",havingValue="true",matchIfMissing=true)
 public class EmailOutboxJob {

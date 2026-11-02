@@ -1,7 +1,11 @@
 package hk.pawfect.review.notification;
+import hk.pawfect.review.persistence.EmailJobEntity;
+import hk.pawfect.review.persistence.EmailJobRepository;
+import hk.pawfect.review.persistence.MessageEntity;
+import hk.pawfect.review.persistence.MessageRepository;
 import hk.pawfect.review.account.AccountDirectory;
-import hk.pawfect.review.report.ReportEntity;
-import hk.pawfect.review.review.ReviewEntity;
+import hk.pawfect.review.persistence.ReportEntity;
+import hk.pawfect.review.persistence.ReviewEntity;
 
 import org.springframework.stereotype.Service;import org.springframework.transaction.annotation.Transactional;import java.time.Clock;
 @Service

@@ -1,5 +1,6 @@
 package hk.pawfect.review.account;
-import hk.pawfect.review.review.ReviewProblem;
+import hk.pawfect.review.persistence.AccountRepository;
+import hk.pawfect.review.api.ReviewProblem;
 
 import hk.pawfect.shared.Actor;
 import hk.pawfect.shared.Role;

@@ -1,8 +1,8 @@
 package hk.pawfect.api;
 import hk.pawfect.review.account.AccountStatus;
-import hk.pawfect.review.review.CmdSubmitReview;
-import hk.pawfect.review.review.ReviewProblem;
-import hk.pawfect.review.review.ReviewViews;
+import hk.pawfect.review.command.CmdSubmitReview;
+import hk.pawfect.review.api.ReviewProblem;
+import hk.pawfect.review.api.ReviewViews;
 
 
 import hk.pawfect.booking.Booking;
@@ -34,10 +34,10 @@ public class BookingController {
     private final BookingService bookings;
     private final ActorResolver actors;
     private final Clock clock;
-    private final hk.pawfect.review.review.CmdSubmitReview submitReview;
+    private final hk.pawfect.review.command.CmdSubmitReview submitReview;
     private final hk.pawfect.review.account.AccountStatus accountStatus;
 
-    public BookingController(BookingService bookings, ActorResolver actors, Clock clock, hk.pawfect.review.review.CmdSubmitReview submitReview, hk.pawfect.review.account.AccountStatus accountStatus) {
+    public BookingController(BookingService bookings, ActorResolver actors, Clock clock, hk.pawfect.review.command.CmdSubmitReview submitReview, hk.pawfect.review.account.AccountStatus accountStatus) {
         this.bookings = bookings;
         this.actors = actors;
         this.clock = clock;
@@ -79,7 +79,7 @@ public class BookingController {
             @RequestBody BookingCreateRequest request,
             @Parameter(description = ActorResolver.HEADER_DESCRIPTION) @RequestHeader(ActorResolver.HEADER) String actorHeader) {
         Actor actor = actors.parse(actorHeader);
-        if (accountStatus.suspended(request.sitterId())) throw hk.pawfect.review.review.ReviewProblem.conflict("This sitter is currently unavailable.");
+        if (accountStatus.suspended(request.sitterId())) throw hk.pawfect.review.api.ReviewProblem.conflict("This sitter is currently unavailable.");
         Booking booking = bookings.request(actor, request.sitterId(), request.pets(), request.startDate(),
                 request.endDate(), request.nightlyRate(), clock.instant());
         return BookingView.of(booking, actor, clock.instant(), List.of());
@@ -126,7 +126,7 @@ public class BookingController {
 
     @PostMapping("/{id}/review")
     @Operation(operationId = "submitBookingReview", summary = "Permanently submit the owner review for a completed booking")
-    public BookingView review(@PathVariable String id, @RequestHeader(ActorResolver.HEADER) String actorHeader, @RequestBody hk.pawfect.review.review.ReviewViews.ReviewRequest input) {
+    public BookingView review(@PathVariable String id, @RequestHeader(ActorResolver.HEADER) String actorHeader, @RequestBody hk.pawfect.review.api.ReviewViews.ReviewRequest input) {
         Actor actor=actors.parse(actorHeader);
         Booking booking=submitReview.execute(actor,id,input);
         return BookingView.of(booking,actor,clock.instant(),List.of());
