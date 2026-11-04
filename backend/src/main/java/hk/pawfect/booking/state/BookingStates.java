@@ -11,7 +11,7 @@ public final class BookingStates {
     private static final BookingState COMPLETED = new CompletedState();
     private static final BookingState DECLINED = new EndedState(BookingStatus.DECLINED);
     private static final BookingState EXPIRED = new EndedState(BookingStatus.EXPIRED);
-    private static final BookingState CANCELLED = new EndedState(BookingStatus.CANCELLED);
+    private static final BookingState CANCELLED = new CancelledState();
 
     private BookingStates() {
     }

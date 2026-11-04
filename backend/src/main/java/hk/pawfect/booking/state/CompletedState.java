@@ -1,11 +1,13 @@
 package hk.pawfect.booking.state;
 
 import hk.pawfect.booking.BookingAction;
+import hk.pawfect.booking.BookingContext;
 import hk.pawfect.booking.BookingSituation;
 import hk.pawfect.booking.BookingState;
 import hk.pawfect.booking.BookingStatus;
 import hk.pawfect.statemachine.Rule;
 
+import java.time.Instant;
 import java.util.List;
 
 import static hk.pawfect.booking.BookingGuards.NO_REVIEW_YET;
@@ -24,5 +26,11 @@ public final class CompletedState implements BookingState {
     @Override
     public List<Rule<BookingSituation, BookingAction, BookingStatus>> rules() {
         return RULES;
+    }
+
+    /** Pays the sitter. The owner's review prompt is the LEAVE_REVIEW rule above. */
+    @Override
+    public void onEntered(BookingContext ctx, Instant now, boolean bySystem) {
+        ctx.disbursePayout(now, bySystem);
     }
 }

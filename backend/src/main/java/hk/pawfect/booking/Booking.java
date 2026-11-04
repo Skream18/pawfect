@@ -9,7 +9,6 @@ import hk.pawfect.payment.TransactionStatus;
 import hk.pawfect.shared.Actor;
 import hk.pawfect.shared.HongKong;
 import hk.pawfect.shared.Money;
-import hk.pawfect.shared.Role;
 import hk.pawfect.statemachine.Rule;
 import hk.pawfect.statemachine.StateMachine;
 
@@ -29,7 +28,6 @@ public final class Booking {
 
     static final Duration REPLY_WINDOW = Duration.ofHours(24);
     static final Duration PAYMENT_WINDOW = Duration.ofHours(24);
-    static final Duration AUTO_COMPLETE_AFTER_END = Duration.ofHours(24);
 
     private final String id;
     private final String ownerId;
@@ -44,6 +42,7 @@ public final class Booking {
     private final Instant replyDeadline;
     private final List<Transaction> transactions = new ArrayList<>();
 
+    private final BookingContext context = new Context();
     private BookingState state = BookingStates.of(BookingStatus.PENDING);
     private Instant confirmedAt;
     private Instant paymentDeadline;
@@ -127,8 +126,6 @@ public final class Booking {
 
     public void accept(Actor actor, Instant now, List<Booking> sitterCalendar) {
         transition(BookingAction.ACCEPT, actor, now, sitterCalendar);
-        confirmedAt = now;
-        paymentDeadline = earlier(now.plus(PAYMENT_WINDOW), stayStart());
     }
 
     public void decline(Actor actor, Instant now) {
@@ -137,16 +134,9 @@ public final class Booking {
     }
 
     public void cancel(Actor actor, Instant now) {
-        BookingStatus from = status();
+        BookingState from = state;
         transition(BookingAction.CANCEL, actor, now, List.of());
-        if (from == BookingStatus.PENDING) {
-            cancellationReason = CancellationReason.OWNER_WITHDREW;
-        } else {
-            cancellationReason = actor.role() == Role.OWNER
-                    ? CancellationReason.OWNER_CANCELLED
-                    : CancellationReason.SITTER_CANCELLED;
-        }
-        refundIfPaid(now);
+        from.onCancelled(context, actor);
     }
 
     /** Pay for booking: starts a new booking charge for the full amount. */
@@ -159,12 +149,10 @@ public final class Booking {
 
     public void checkIn(Actor actor, Instant now) {
         transition(BookingAction.CHECK_IN, actor, now, List.of());
-        checkedInAt = now;
     }
 
     public void checkOut(Actor actor, Instant now) {
         transition(BookingAction.CHECK_OUT, actor, now, List.of());
-        complete(now, false);
     }
 
     public void sendMessage(Actor actor, Instant now) {
@@ -182,41 +170,14 @@ public final class Booking {
 
     // --- Moves the system makes on its own -----------------------------------------------------------------
 
-    /** Applies whichever deadline has passed. Returns true if the booking changed. */
+    /** Applies whichever deadline the current state has, if it has passed. Returns true if the booking changed. */
     public boolean applyTimeouts(Instant now) {
-        switch (status()) {
-            case PENDING -> {
-                if (!now.isBefore(replyDeadline)) {
-                    moveTo(BookingStatus.EXPIRED);
-                    return true;
-                }
-            }
-            case CONFIRMED -> {
-                if (!now.isBefore(paymentDeadline) && !hasSucceededCharge() && !hasChargeInFlight()) {
-                    moveTo(BookingStatus.CANCELLED);
-                    cancellationReason = CancellationReason.PAYMENT_NOT_COMPLETED;
-                    return true;
-                }
-            }
-            case IN_PROGRESS -> {
-                if (!now.isBefore(stayEnd().plus(AUTO_COMPLETE_AFTER_END))) {
-                    moveTo(BookingStatus.COMPLETED);
-                    complete(now, true);
-                    return true;
-                }
-            }
-            default -> {
-            }
-        }
-        return false;
+        return state.applyTimeout(context, now);
     }
 
     /** The sitter accepted another booking for overlapping dates. */
     public boolean declineBecauseDatesTaken() {
-        if (status() != BookingStatus.PENDING) return false;
-        moveTo(BookingStatus.DECLINED);
-        declineReason = DeclineReason.DATES_UNAVAILABLE;
-        return true;
+        return state.declineBecauseDatesTaken(context);
     }
 
     // --- Derived facts -----------------------------------------------------------------------------------
@@ -273,27 +234,90 @@ public final class Booking {
     private void transition(BookingAction action, Actor actor, Instant now, List<Booking> sitterCalendar) {
         Rule<BookingSituation, BookingAction, BookingStatus> rule =
                 StateMachine.require(state.rules(), situation(actor, now, sitterCalendar), action, status());
-        rule.targetState().ifPresent(this::moveTo);
+        rule.targetState().ifPresent(next -> enter(next, now, false));
     }
 
     private BookingSituation situation(Actor actor, Instant now, List<Booking> sitterCalendar) {
         return new BookingSituation(this, actor, now, sitterCalendar);
     }
 
-    private void moveTo(BookingStatus next) {
+    private void enter(BookingStatus next, Instant now, boolean bySystem) {
         state = BookingStates.of(next);
+        state.onEntered(context, now, bySystem);
     }
 
-    private void complete(Instant now, boolean automatically) {
-        completedAt = now;
-        completedAutomatically = automatically;
-        transactions.add(Transaction.payout(subtotal, now));
-    }
+    /** What states are allowed to do to this booking; see {@link BookingContext}. */
+    private final class Context implements BookingContext {
 
-    private void refundIfPaid(Instant now) {
-        charges().filter(t -> t.status() == TransactionStatus.SUCCEEDED)
-                .findFirst()
-                .ifPresent(charge -> transactions.add(Transaction.refundOf(charge, now)));
+        @Override
+        public Instant replyDeadline() {
+            return replyDeadline;
+        }
+
+        @Override
+        public Instant paymentDeadline() {
+            return paymentDeadline;
+        }
+
+        @Override
+        public Instant stayEnd() {
+            return Booking.this.stayEnd();
+        }
+
+        @Override
+        public boolean hasSucceededCharge() {
+            return Booking.this.hasSucceededCharge();
+        }
+
+        @Override
+        public boolean hasChargeInFlight() {
+            return Booking.this.hasChargeInFlight();
+        }
+
+        @Override
+        public void moveTo(BookingStatus next) {
+            state = BookingStates.of(next);
+        }
+
+        @Override
+        public void enter(BookingStatus next, Instant now, boolean bySystem) {
+            Booking.this.enter(next, now, bySystem);
+        }
+
+        @Override
+        public void recordDeclineReason(DeclineReason reason) {
+            declineReason = reason;
+        }
+
+        @Override
+        public void recordCancellationReason(CancellationReason reason) {
+            cancellationReason = reason;
+        }
+
+        @Override
+        public void openPaymentWindow(Instant now) {
+            confirmedAt = now;
+            paymentDeadline = earlier(now.plus(PAYMENT_WINDOW), stayStart());
+        }
+
+        @Override
+        public void recordCheckIn(Instant now) {
+            checkedInAt = now;
+        }
+
+        @Override
+        public void disbursePayout(Instant now, boolean automatically) {
+            completedAt = now;
+            completedAutomatically = automatically;
+            transactions.add(Transaction.payout(subtotal, now));
+        }
+
+        @Override
+        public void refundIfPaid(Instant now) {
+            charges().filter(t -> t.status() == TransactionStatus.SUCCEEDED)
+                    .findFirst()
+                    .ifPresent(charge -> transactions.add(Transaction.refundOf(charge, now)));
+        }
     }
 
     private java.util.stream.Stream<Transaction> charges() {
