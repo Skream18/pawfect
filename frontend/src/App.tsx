@@ -6,6 +6,7 @@ import { PawTrail } from './components/PawTrail'
 import { INTRO_ENABLED } from './intro/introGate'
 import { PawfectIntro } from './intro/PawfectIntro'
 import { AuthLayout } from './pages/auth/AuthLayout'
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
 import LoginPage from './pages/auth/LoginPage'
 import RegisterChoice from './pages/auth/RegisterChoice'
 import RegisterPage from './pages/auth/RegisterPage'
@@ -14,11 +15,9 @@ import NotBuilt from './pages/NotBuilt'
 import Styleguide from './pages/Styleguide'
 import MessagesPage from './messages/MessagesPage'
 import ApplicationReview from './pages/admin/ApplicationReview'
-import PaymentsPage from './pages/admin/PaymentsPage'
 import VerificationQueue from './pages/admin/VerificationQueue'
 import OwnerBookingPage from './pages/owner/OwnerBookingPage'
 import OwnerDashboard from './pages/owner/OwnerDashboard'
-import PaymentHistoryPage from './pages/owner/PaymentHistoryPage'
 import PayPage from './pages/owner/PayPage'
 import RequestBookingPage from './pages/owner/RequestBookingPage'
 import SearchPage from './pages/owner/SearchPage'
@@ -44,6 +43,7 @@ export default function App() {
           <Route path="/styleguide" element={<Styleguide />} />
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/register" element={<RegisterChoice />} />
             <Route path="/register/:role" element={<RegisterPage />} />
           </Route>
@@ -54,7 +54,6 @@ export default function App() {
             <Route path="sitters/:id/request" element={<RequestBookingPage />} />
             <Route path="bookings/:id" element={<OwnerBookingPage />} />
             <Route path="bookings/:id/pay" element={<PayPage />} />
-            <Route path="payments" element={<PaymentHistoryPage />} />
             <Route path="messages" element={<MessagesPage />} />
             <Route path="messages/:conversationId" element={<MessagesPage />} />
           </Route>
@@ -71,7 +70,6 @@ export default function App() {
           <Route path="/admin" element={<AreaLayout role="ADMIN" />}>
             <Route index element={<VerificationQueue />} />
             <Route path="applications/:id" element={<ApplicationReview />} />
-            <Route path="payments" element={<PaymentsPage />} />
           </Route>
           <Route path="*" element={<NotBuilt />} />
         </Routes>

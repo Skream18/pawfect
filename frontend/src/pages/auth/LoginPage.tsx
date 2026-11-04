@@ -1,53 +1,33 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { ApiError } from '../../api/errors'
 import { authApi } from '../../auth/client'
 import { useAuth } from '../../auth/context'
-import type { CodeSent } from '../../auth/types'
 import { Button } from '../../components/Button'
 import { Field } from '../../components/Field'
-import { CodeStep } from './CodeStep'
 import { OrRule, PasswordField, SocialButtons } from './parts'
 
-/** Log in: email and password, then a code sent to that email. */
+/** Log in: email and password. A forgotten password is reset with an emailed code (ForgotPasswordPage). */
 export default function LoginPage() {
   const { search } = useLocation()
   const { signedIn } = useAuth()
-  const [sent, setSent] = useState<CodeSent | null>(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string>()
+  const [error, setError] = useState<{ message: string; code?: string }>()
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!email.trim() || !password) return setError('Enter your email and password.')
+    if (!email.trim() || !password) return setError({ message: 'Enter your email and password.' })
     setBusy(true)
     setError(undefined)
     try {
-      setSent(await authApi.startLogin(email, password))
+      // AuthLayout sends them on to ?next= or their area once signed in.
+      signedIn(await authApi.login(email, password))
     } catch (err) {
-      setError((err as Error).message)
-    } finally {
+      setError({ message: (err as Error).message, code: err instanceof ApiError ? err.code : undefined })
       setBusy(false)
     }
-  }
-
-  if (sent) {
-    return (
-      <div className="auth-form-wrap">
-        <CodeStep
-          sent={sent}
-          // AuthLayout sends them on to ?next= or their area once signed in.
-          onVerify={async (code) => signedIn(await authApi.verifyLoginCode(sent.email, code))}
-          onResend={() => authApi.resendCode(sent.email, 'LOGIN')}
-          onBack={() => {
-            setSent(null)
-            setPassword('')
-          }}
-          backLabel="Back to log in"
-        />
-      </div>
-    )
   }
 
   return (
@@ -70,19 +50,34 @@ export default function LoginPage() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-        <PasswordField
-          label="Password"
-          name="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          error={error}
-        />
+        <div>
+          <PasswordField
+            label="Password"
+            name="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            error={error?.message}
+          />
+          <div className="auth-links t-small">
+            <Link to={`/forgot-password${search}`} state={{ email }} className="link">
+              Forgot password?
+            </Link>
+          </div>
+        </div>
+        {(error?.code === 'BAD_CREDENTIALS' || error?.code === 'ACCOUNT_LOCKED') && (
+          <p className="t-small auth-muted">
+            Can’t remember it?{' '}
+            <Link to={`/forgot-password${search}`} state={{ email }} className="link-inline">
+              Reset your password
+            </Link>{' '}
+            with a code sent to your email.
+          </p>
+        )}
         <Button type="submit" disabled={busy} className="auth-submit">
-          {busy ? 'Checking…' : 'Log in'}
+          {busy ? 'Logging in…' : 'Log in'}
         </Button>
-        <p className="t-small auth-muted">We’ll email you a code to finish logging in.</p>
         <p className="t-small auth-switch">
           New to Pawfect?{' '}
           <Link to={`/register${search}`} className="link-inline">

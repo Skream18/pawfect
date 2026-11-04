@@ -29,6 +29,7 @@ export default function EarningsPage() {
   if (!data) return <Loader label="Loading your earnings" />
 
   const paidOut = sum(data.payouts.filter((t) => t.status === 'SUCCEEDED').map((t) => t.amount))
+  const onItsWay = sum(data.payouts.filter((t) => t.status === 'PENDING' || t.status === 'PROCESSING').map((t) => t.amount))
   const ahead = sum(
     data.bookings.filter((b) => (b.status === 'CONFIRMED' && b.paymentSummary === 'PAID') || b.status === 'IN_PROGRESS').map((b) => b.subtotal),
   )
@@ -45,6 +46,10 @@ export default function EarningsPage() {
         <div>
           <dt className="t-small text-stone">Paid out</dt>
           <dd className="earnings-figure num">{money(paidOut)}</dd>
+        </div>
+        <div>
+          <dt className="t-small text-stone">On its way to your bank</dt>
+          <dd className="earnings-figure num">{money(onItsWay)}</dd>
         </div>
         <div>
           <dt className="t-small text-stone">From stays booked and paid</dt>

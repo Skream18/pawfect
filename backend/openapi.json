@@ -10,6 +10,139 @@
     "description" : "Generated server url"
   } ],
   "paths" : {
+    "/api/auth/login" : {
+      "post" : {
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthToken"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Log in with email and password",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/auth/me" : {
+      "get" : {
+        "operationId" : "currentUser",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthUser"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The signed-in user, from the Bearer token",
+        "tags" : [ "Authentication" ]
+      },
+      "patch" : {
+        "operationId" : "updateCurrentUser",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthUser"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Change the signed-in user's name",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/auth/otp/request" : {
+      "post" : {
+        "operationId" : "requestOtpCode",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OtpCodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OtpCodeSent"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Email a one-time code for sign-up or password reset (also used to resend)",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/auth/otp/verify" : {
+      "post" : {
+        "operationId" : "verifyOtpCode",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OtpVerifyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CodeTicket"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Check the emailed code; returns a single-use ticket for the next step",
+        "tags" : [ "Authentication" ]
+      }
+    },
     "/api/auth/password-reset" : {
       "post" : {
         "operationId" : "requestPasswordReset",
@@ -66,6 +199,102 @@
         },
         "summary" : "Set a new password with the emailed code",
         "tags" : [ "password-reset-controller" ]
+      }
+    },
+    "/api/auth/password/reset" : {
+      "post" : {
+        "operationId" : "resetPassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthToken"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Forgot password, last step: set a new password and sign in",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/auth/providers" : {
+      "get" : {
+        "operationId" : "authProviders",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthProviders"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Sign-in methods this server offers",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/auth/register" : {
+      "post" : {
+        "operationId" : "register",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthToken"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Sign-up, last step: name and password; creates the account and signs in",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/auth/token/refresh" : {
+      "post" : {
+        "operationId" : "refreshToken",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthToken"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "A fresh access token for the signed-in user, before the current one expires",
+        "tags" : [ "Authentication" ]
       }
     },
     "/api/bookings" : {
@@ -184,6 +413,132 @@
         },
         "summary" : "Price preview before sending a request; 409 if the sitter isn't free",
         "tags" : [ "booking-controller" ]
+      }
+    },
+    "/api/bookings/{bookingId}/messages" : {
+      "get" : {
+        "operationId" : "listBookingMessages",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "bookingId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later.",
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MessageView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "View Chat History for one booking",
+        "tags" : [ "message-controller" ]
+      },
+      "post" : {
+        "operationId" : "sendBookingMessage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "bookingId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later.",
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MessageCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Send Text Message",
+        "tags" : [ "message-controller" ]
+      }
+    },
+    "/api/bookings/{bookingId}/messages/media" : {
+      "post" : {
+        "operationId" : "sendBookingMediaMessage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "bookingId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later.",
+          "in" : "header",
+          "name" : "X-Pawfect-Actor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MediaMessageCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Send Photo or Video Message",
+        "tags" : [ "message-controller" ]
       }
     },
     "/api/bookings/{id}" : {
@@ -1222,6 +1577,69 @@
   },
   "components" : {
     "schemas" : {
+      "AuthProviders" : {
+        "type" : "object",
+        "description" : "Which sign-in methods this server offers.",
+        "properties" : {
+          "emailPassword" : {
+            "type" : "boolean"
+          },
+          "google" : {
+            "type" : "boolean"
+          },
+          "googleAuthorizationUrl" : {
+            "type" : "string",
+            "description" : "Open in the browser (full-page navigation), adding ?role=OWNER or ?role=SITTER when signing up."
+          }
+        }
+      },
+      "AuthToken" : {
+        "type" : "object",
+        "description" : "Send accessToken as `Authorization: Bearer <accessToken>` on API calls.",
+        "properties" : {
+          "accessToken" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiresIn" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "tokenType" : {
+            "type" : "string"
+          },
+          "user" : {
+            "$ref" : "#/components/schemas/AuthUser"
+          }
+        }
+      },
+      "AuthUser" : {
+        "type" : "object",
+        "description" : "The signed-in person.",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "emailVerified" : {
+            "type" : "boolean"
+          },
+          "googleLinked" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "role" : {
+            "$ref" : "#/components/schemas/Role"
+          }
+        }
+      },
       "BackgroundCheckMethod" : {
         "type" : "string",
         "enum" : [ "MANUAL", "PROVIDER" ]
@@ -1411,6 +1829,25 @@
         "type" : "string",
         "enum" : [ "OWNER_WITHDREW", "OWNER_CANCELLED", "SITTER_CANCELLED", "PAYMENT_NOT_COMPLETED" ]
       },
+      "CodeTicket" : {
+        "type" : "object",
+        "description" : "Proof the right code was entered. Send it once, with the password (and name for sign-up), before expiresAt.",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "purpose" : {
+            "$ref" : "#/components/schemas/OtpPurpose"
+          },
+          "ticket" : {
+            "type" : "string"
+          }
+        }
+      },
       "ConfirmRequest" : {
         "type" : "object",
         "properties" : {
@@ -1481,6 +1918,94 @@
         "type" : "string",
         "enum" : [ "INSUFFICIENT_FUNDS", "CARD_DECLINED", "PROVIDER_UNAVAILABLE" ]
       },
+      "LoginRequest" : {
+        "type" : "object",
+        "description" : "Log in with the email and password chosen at sign-up.",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email", "password" ]
+      },
+      "MediaAttachmentView" : {
+        "type" : "object",
+        "properties" : {
+          "attachmentId" : {
+            "type" : "string"
+          },
+          "fileSizeKb" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fileType" : {
+            "$ref" : "#/components/schemas/MediaType"
+          },
+          "fileUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "attachmentId", "fileSizeKb", "fileType", "fileUrl" ]
+      },
+      "MediaFile" : {
+        "type" : "object",
+        "properties" : {
+          "fileSizeKb" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Size of the file in KB."
+          },
+          "fileUrl" : {
+            "type" : "string",
+            "description" : "A label for the file. The file itself is not stored."
+          }
+        },
+        "required" : [ "fileSizeKb", "fileUrl" ]
+      },
+      "MediaMessageCreateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "durationSeconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Length of the video in seconds. Only for videos."
+          },
+          "fileType" : {
+            "$ref" : "#/components/schemas/MediaType"
+          },
+          "files" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MediaFile"
+            }
+          }
+        },
+        "required" : [ "fileType", "files" ]
+      },
+      "MediaType" : {
+        "type" : "string",
+        "enum" : [ "PHOTO", "VIDEO" ]
+      },
+      "MessageCreateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "text" ]
+      },
+      "MessageKind" : {
+        "type" : "string",
+        "enum" : [ "TEXT", "PHOTO", "VIDEO", "SYSTEM" ]
+      },
       "MessageResponse" : {
         "type" : "object",
         "properties" : {
@@ -1488,6 +2013,41 @@
             "type" : "string"
           }
         }
+      },
+      "MessageView" : {
+        "type" : "object",
+        "properties" : {
+          "attachments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MediaAttachmentView"
+            }
+          },
+          "bookingId" : {
+            "type" : "string"
+          },
+          "durationSeconds" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fromUserId" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/MessageKind"
+          },
+          "sentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "attachments", "bookingId", "id", "kind", "sentAt" ]
       },
       "Money" : {
         "type" : "object",
@@ -1504,6 +2064,86 @@
         },
         "required" : [ "amountMinor", "currency" ]
       },
+      "OtpCodeRequest" : {
+        "type" : "object",
+        "description" : "Email a one-time code: to sign up (REGISTER) or to choose a new password (RESET_PASSWORD). Also used to resend.",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "purpose" : {
+            "$ref" : "#/components/schemas/OtpPurpose"
+          },
+          "role" : {
+            "$ref" : "#/components/schemas/Role",
+            "description" : "Required for REGISTER: OWNER or SITTER. Ignored for RESET_PASSWORD."
+          }
+        },
+        "required" : [ "email", "purpose" ]
+      },
+      "OtpCodeSent" : {
+        "type" : "object",
+        "description" : "A code was emailed. Offer \"Resend\" once resendAt has passed.",
+        "properties" : {
+          "codeLength" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "resendAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "OtpPurpose" : {
+        "type" : "string",
+        "enum" : [ "REGISTER", "RESET_PASSWORD" ]
+      },
+      "OtpVerifyRequest" : {
+        "type" : "object",
+        "description" : "The code from the email.",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "\\d{4,10}"
+          },
+          "email" : {
+            "type" : "string",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "purpose" : {
+            "$ref" : "#/components/schemas/OtpPurpose"
+          }
+        },
+        "required" : [ "code", "email", "purpose" ]
+      },
+      "PasswordResetRequest" : {
+        "type" : "object",
+        "description" : "\"Forgot password?\", last step: sets the new password and signs in.",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          },
+          "ticket" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "password", "ticket" ]
+      },
       "PaymentMethod" : {
         "type" : "string",
         "enum" : [ "CARD", "WECHAT_PAY" ]
@@ -1515,6 +2155,27 @@
       "PetType" : {
         "type" : "string",
         "enum" : [ "DOG", "CAT", "BIRD", "SMALL_ANIMAL" ]
+      },
+      "RegisterRequest" : {
+        "type" : "object",
+        "description" : "Sign-up, last step: creates the account and signs in.",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          },
+          "ticket" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "name", "password", "ticket" ]
       },
       "RejectionRequest" : {
         "type" : "object",
@@ -1539,6 +2200,10 @@
             "type" : "string"
           }
         }
+      },
+      "Role" : {
+        "type" : "string",
+        "enum" : [ "OWNER", "SITTER", "ADMIN" ]
       },
       "SitterProfileRequest" : {
         "type" : "object",
@@ -1657,6 +2322,18 @@
           }
         },
         "required" : [ "unavailable" ]
+      },
+      "UpdateProfileRequest" : {
+        "type" : "object",
+        "description" : "Change the name shown on the signed-in account.",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
       },
       "VerificationAction" : {
         "type" : "string",

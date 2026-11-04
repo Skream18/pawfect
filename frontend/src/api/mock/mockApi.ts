@@ -362,6 +362,10 @@ export const mockApi: PawfectApi = {
     return view(b, actor)
   },
 
+  async sendMedia() {
+    throw new ApiError(501, 'Photos and videos need the backend running.')
+  },
+
   async getBookingReview(actor, bookingId) {
     await latency()
     findBooking(actor, bookingId)

@@ -138,21 +138,6 @@ function explainUnavailable(err: unknown, sitterId: string): unknown {
   return new ApiError(409, `${who} isn’t available ${when}. Try different dates.`, 'SITTER_UNAVAILABLE')
 }
 
-// Booking chat (§3.4) and reviews (§3.5) still live in the browser; they're kept next to the real bookings here.
-
-function chat(bookingId: string, fromUserId: string, text: string): Message {
-  const message: Message = {
-    id: `msg-${now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-    bookingId,
-    fromUserId,
-    kind: 'TEXT',
-    text,
-    sentAt: iso(now()),
-  }
-  getDb().messages.push(message)
-  return message
-}
-
 function announce(b: BookingView, actor: Actor, action: BookingAction) {
   const sitter = firstName(b.sitterId)
   const who = firstName(actor.userId)
@@ -229,6 +214,7 @@ export const httpApi: Pick<
   | 'getBookingReview'
   | 'listMessages'
   | 'sendMessage'
+  | 'sendMedia'
   | 'listTransactions'
   | 'listUnavailableDates'
   | 'setDateUnavailable'
@@ -278,7 +264,9 @@ export const httpApi: Pick<
       throw explainUnavailable(err, request.sitterId)
     }
     systemMessage(booking.id, 'Request sent.')
-    if (request.instructions?.trim()) chat(booking.id, actor.userId, request.instructions.trim())
+    if (request.instructions?.trim()) {
+      await httpApi.sendMessage(actor, booking.id, request.instructions.trim()).catch(() => undefined)
+    }
     save()
     changed()
     return booking
@@ -324,20 +312,29 @@ export const httpApi: Pick<
     return getDb().reviews.find((r) => r.bookingId === bookingId) ?? null
   },
 
-  async listMessages(_actor, bookingId) {
-    return getDb()
-      .messages.filter((m) => m.bookingId === bookingId)
-      .sort((a, b) => a.sentAt.localeCompare(b.sentAt))
+  async listMessages(actor, bookingId) {
+    const fromBackend = await send<Message[]>(`/api/bookings/${encodeURIComponent(bookingId)}/messages`, actor)
+    const fromBrowser = getDb().messages.filter((m) => m.bookingId === bookingId)
+    return [...fromBrowser, ...fromBackend].sort((a, b) => Date.parse(a.sentAt) - Date.parse(b.sentAt))
   },
 
   async sendMessage(actor, bookingId, text) {
     if (!text.trim()) throw new ApiError(400, 'Write a message first.')
-    const booking = await httpApi.getBooking(actor, bookingId)
-    if (!booking.allowedActions.includes('SEND_MESSAGE')) {
-      throw new ApiError(409, 'Messages are read-only now that this booking has ended.')
-    }
-    const message = chat(bookingId, actor.userId, text.trim())
-    save()
+    const message = await send<Message>(`/api/bookings/${encodeURIComponent(bookingId)}/messages`, actor, {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    })
+    changed()
+    return message
+  },
+
+  async sendMedia(actor, bookingId, input) {
+    if (input.files.length === 0) throw new ApiError(400, 'Choose a photo or video first.')
+    const message = await send<Message>(`/api/bookings/${encodeURIComponent(bookingId)}/messages/media`, actor, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+    changed()
     return message
   },
 
