@@ -8,7 +8,7 @@ The initial code was generated from the project report. It was a working state m
 
 ## Method
 
-The verification domain was already in the codebase when this module was taken on. The brief was the four use cases (Reset Password is documented separately; this note covers Create/Update Sitter Profile, Submit Verification Documents, and Verify Sitter Application) plus an instruction to plan the mismatches before coding. The implementation followed that plan. Follow-up was a request for at least fifteen cases against `VerificationService`, which is now `VerificationServiceTest` (27 cases). The sitter and admin screens in the browser still use the mock; what was exercised here is the Java API and its tests, not a two-window browser session.
+The verification domain was already in the codebase when this module was taken on. The brief was the use cases Create/Update Sitter Profile, Submit Verification Documents, and Verify Sitter Application) plus an instruction to plan the mismatches before coding. The implementation followed that plan. Follow-up was a request for at least fifteen cases against `VerificationService`, which is now `VerificationServiceTest` (27 cases). The sitter and admin screens in the browser still use the mock; what was exercised here is the Java API and its tests, not a two-window browser session.
 
 ## Initial baseline and what changed
 
@@ -34,7 +34,7 @@ Sign-in is still the `X-Pawfect-Actor` header. Replacing it was left out of this
 ## What was directed
 
 - The use-case text, and the decision to change the spec where it disagreed with the machine rather than delete the background check or rename the statuses.
-- One 6-digit reset code, an unknown-email reply that does not reveal whether the account exists, and an activated sitter account as the profile precondition. Phone reset and the personal-profile module (report 3.1.3) were left out. Those account rules are in [profile-verification-and-password-reset.md](profile-verification-and-password-reset.md).
+- An activated sitter account as the profile precondition. The personal-profile module (report 3.1.3) was left out. Those account rules are in [profile-and-verification.md](profile-and-verification.md).
 - Storing the files, not only their names, and requiring both kinds on the first submit.
 - Postgres, with the same entity/mapper/repository split bookings already use.
 - The fifteen-plus service cases, after the first controller tests only covered three paths.

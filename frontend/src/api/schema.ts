@@ -169,40 +169,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/password-reset": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Email a reset code if the address is registered */
-        post: operations["requestPasswordReset"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/password-reset/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Set a new password with the emailed code */
-        post: operations["confirmPasswordReset"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/auth/password/reset": {
         parameters: {
             query?: never;
@@ -983,11 +949,6 @@ export interface components {
             purpose?: components["schemas"]["OtpPurpose"];
             ticket?: string;
         };
-        ConfirmRequest: {
-            code: string;
-            email: string;
-            newPassword: string;
-        };
         /** @enum {string} */
         DeclineReason: "SITTER_DECLINED" | "DATES_UNAVAILABLE";
         DemoClockView: {
@@ -1005,9 +966,6 @@ export interface components {
             mediaType: string;
             /** Format: int32 */
             sizeBytes: number;
-        };
-        EmailRequest: {
-            email: string;
         };
         EmailSetup: {
             configured?: boolean;
@@ -1095,9 +1053,6 @@ export interface components {
         };
         /** @enum {string} */
         MessageKind: "TEXT" | "PHOTO" | "VIDEO" | "SYSTEM";
-        MessageResponse: {
-            message?: string;
-        };
         MessageView: {
             attachments: components["schemas"]["MediaAttachmentView"][];
             bookingId: string;
@@ -1380,12 +1335,10 @@ export type BookingStatus = components['schemas']['BookingStatus'];
 export type BookingView = components['schemas']['BookingView'];
 export type CancellationReason = components['schemas']['CancellationReason'];
 export type CodeTicket = components['schemas']['CodeTicket'];
-export type ConfirmRequest = components['schemas']['ConfirmRequest'];
 export type DeclineReason = components['schemas']['DeclineReason'];
 export type DemoClockView = components['schemas']['DemoClockView'];
 export type DocumentKind = components['schemas']['DocumentKind'];
 export type DocumentView = components['schemas']['DocumentView'];
-export type EmailRequest = components['schemas']['EmailRequest'];
 export type EmailSetup = components['schemas']['EmailSetup'];
 export type EvidenceInput = components['schemas']['EvidenceInput'];
 export type EvidenceView = components['schemas']['EvidenceView'];
@@ -1401,7 +1354,6 @@ export type MediaMessageCreateRequest = components['schemas']['MediaMessageCreat
 export type MediaType = components['schemas']['MediaType'];
 export type MessageCreateRequest = components['schemas']['MessageCreateRequest'];
 export type MessageKind = components['schemas']['MessageKind'];
-export type MessageResponse = components['schemas']['MessageResponse'];
 export type MessageView = components['schemas']['MessageView'];
 export type Money = components['schemas']['Money'];
 export type NoticeView = components['schemas']['NoticeView'];
@@ -1694,54 +1646,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CodeTicket"];
-                };
-            };
-        };
-    };
-    requestPasswordReset: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EmailRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["MessageResponse"];
-                };
-            };
-        };
-    };
-    confirmPasswordReset: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConfirmRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["MessageResponse"];
                 };
             };
         };
