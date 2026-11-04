@@ -66,7 +66,7 @@ export default function RequestBookingPage() {
           Back to {first}’s profile
         </Link>
         <h1 className="t-h1">Ask {first} to look after your pets</h1>
-        <p className="t-body text-stone">{first} has 24 hours to accept. Messaging opens as soon as you send this.</p>
+        <p className="t-body text-stone">{first} has 24 hours to accept. You can chat once they accept and you pay.</p>
       </div>
 
       <form className="split" onSubmit={submit} noValidate>

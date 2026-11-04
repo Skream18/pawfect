@@ -35,5 +35,8 @@ build/
 ### Environment ###
 .env
 
+### Local settings with passwords ###
+config/
+
 # Local database artifacts (never commit user data).
 data/

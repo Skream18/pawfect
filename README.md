@@ -153,6 +153,8 @@ Run these in `frontend/`:
 | `npm run build` | Type-checks and builds the production site into `frontend/dist` |
 | `npm run preview` | Serves the production build locally |
 | `npm run lint` | Checks the code with oxlint |
+| `npm test` | Runs the frontend verification tests once |
+| `npm run test:watch` | Runs the frontend tests in watch mode |
 | `npm run gen:api` | Regenerates `src/api/schema.ts` from `backend/openapi.json` |
 | `npm run photos` | Re-grades the photos in `Samples/` into `public/photos` (only needed if you add photos) |
 
@@ -162,6 +164,7 @@ Run these in `backend/` (use `mvnw.cmd` on Windows):
 | --- | --- |
 | `./mvnw spring-boot:run` | Starts the API on port 8080, with demo data |
 | `./mvnw test` | Runs all backend tests and rewrites `openapi.json` |
+| `./mvnw verify` | Runs backend tests, generates the JaCoCo report, and enforces the 85% line-coverage gate |
 
 **After changing the Java model:** run `./mvnw test` in `backend/`, then `npm run gen:api` in `frontend/`. The TypeScript types then match the Java ones again. If a status was added or removed, the front-end build fails until its wording is added to `src/api/labels.ts`. That's deliberate.
 

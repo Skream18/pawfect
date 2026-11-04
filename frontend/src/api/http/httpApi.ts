@@ -1,11 +1,10 @@
 import type { BookingActionInput, BookingRequest, PawfectApi } from '../client'
 import { ApiError, type Actor } from '../errors'
 import { addPhotoUpdate, demo } from '../mock/mockApi'
-import { firstName, getDb, now, save, subscribe as mockSubscribe, systemMessage } from '../mock/store'
-import { iso } from '../mock/time'
-import type { BookingQuote, Message } from '../provisional'
+import { firstName, getDb, save, subscribe as mockSubscribe, systemMessage } from '../mock/store'
+import type { ApplicationActionInput, BookingQuote, Message, SitterProfileDraft, VerificationUpload } from '../provisional'
 import type { BookingReview } from '../schema'
-import type { BookingAction, BookingView, TransactionView } from '../types'
+import type { BookingAction, BookingView, DocumentKind, TransactionView, VerificationAction, VerificationApplicationView } from '../types'
 import { shortDate } from '../../lib/format'
 
 /** Booking actions the backend runs as their own endpoint. Sending messages and photos only needs a permission check. */
@@ -99,12 +98,13 @@ class ProblemError extends ApiError {
 
 export async function send<T>(path: string, actor?: Actor, init: RequestInit = {}): Promise<T> {
   let response: Response
+  const form = typeof FormData !== 'undefined' && init.body instanceof FormData
   try {
     response = await fetch(path, {
       ...init,
       headers: {
         ...(actor ? { 'X-Pawfect-Actor': `${actor.role}:${actor.userId}` } : {}),
-        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(init.body && !form ? { 'Content-Type': 'application/json' } : {}),
         ...init.headers,
       },
     })
@@ -138,21 +138,6 @@ function explainUnavailable(err: unknown, sitterId: string): unknown {
   return new ApiError(409, `${who} isn’t available ${when}. Try different dates.`, 'SITTER_UNAVAILABLE')
 }
 
-// Booking chat (§3.4) and reviews (§3.5) still live in the browser; they're kept next to the real bookings here.
-
-function chat(bookingId: string, fromUserId: string, text: string): Message {
-  const message: Message = {
-    id: `msg-${now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-    bookingId,
-    fromUserId,
-    kind: 'TEXT',
-    text,
-    sentAt: iso(now()),
-  }
-  getDb().messages.push(message)
-  return message
-}
-
 function announce(b: BookingView, actor: Actor, action: BookingAction) {
   const sitter = firstName(b.sitterId)
   const who = firstName(actor.userId)
@@ -173,9 +158,51 @@ function announce(b: BookingView, actor: Actor, action: BookingAction) {
   if (text[action]) systemMessage(b.id, text[action])
 }
 
+const ACTION_ENDPOINTS: Partial<Record<VerificationAction, string>> = {
+  START_REVIEW: 'start-review',
+  START_BACKGROUND_CHECK: 'background-check',
+  RECORD_BACKGROUND_CHECK_RESULT: 'background-check/result',
+  REQUEST_REVISION: 'request-revision',
+  APPROVE: 'approve',
+  REJECT: 'reject',
+}
+
+function draftOf(profile: SitterProfileDraft & { documentsRequired?: boolean }): SitterProfileDraft {
+  return {
+    districtId: profile.districtId,
+    bio: profile.bio,
+    skills: profile.skills,
+    petTypes: profile.petTypes,
+    nightlyRate: profile.nightlyRate,
+    radiusKm: profile.radiusKm,
+  }
+}
+
+function verificationBody(action: VerificationAction, input: ApplicationActionInput): string | undefined {
+  switch (action) {
+    case 'START_BACKGROUND_CHECK':
+      return JSON.stringify({ method: input.method ?? 'MANUAL' })
+    case 'RECORD_BACKGROUND_CHECK_RESULT':
+      return JSON.stringify({ passed: input.passed ?? false })
+    case 'REQUEST_REVISION':
+      return JSON.stringify({ note: input.note, deadline: input.deadline })
+    case 'REJECT':
+      return JSON.stringify({ reason: input.reason, reapplyAfter: input.reapplyAfter })
+    default:
+      return undefined
+  }
+}
+
+function upload(files: VerificationUpload): FormData {
+  const body = new FormData()
+  if (files.governmentId) body.append('governmentId', files.governmentId)
+  if (files.proofOfAddress) body.append('proofOfAddress', files.proofOfAddress)
+  return body
+}
+
 /**
- * The real HTTP client for booking and scheduling. Everything else (sitter search and profiles, verification,
- * direct messages, sign-in) is someone else's backend to build and stays on the mock until then.
+ * Bookings, the calendar, transactions, sitter profiles and verification talk to the Java API.
+ * Sitter search, direct messages and sign-in stay on the mock.
  */
 export const httpApi: Pick<
   PawfectApi,
@@ -187,9 +214,20 @@ export const httpApi: Pick<
   | 'getBookingReview'
   | 'listMessages'
   | 'sendMessage'
+  | 'sendMedia'
   | 'listTransactions'
   | 'listUnavailableDates'
   | 'setDateUnavailable'
+  | 'getMySitterProfile'
+  | 'saveSitterProfile'
+  | 'getApplicantProfile'
+  | 'getMyApplication'
+  | 'listApplications'
+  | 'getApplication'
+  | 'submitApplication'
+  | 'applicationAction'
+  | 'openVerificationDocument'
+  | 'recordProviderResult'
   | 'subscribe'
 > = {
   listBookings(actor) {
@@ -226,7 +264,9 @@ export const httpApi: Pick<
       throw explainUnavailable(err, request.sitterId)
     }
     systemMessage(booking.id, 'Request sent.')
-    if (request.instructions?.trim()) chat(booking.id, actor.userId, request.instructions.trim())
+    if (request.instructions?.trim()) {
+      await httpApi.sendMessage(actor, booking.id, request.instructions.trim()).catch(() => undefined)
+    }
     save()
     changed()
     return booking
@@ -261,20 +301,29 @@ export const httpApi: Pick<
     return result.review ?? null
   },
 
-  async listMessages(_actor, bookingId) {
-    return getDb()
-      .messages.filter((m) => m.bookingId === bookingId)
-      .sort((a, b) => a.sentAt.localeCompare(b.sentAt))
+  async listMessages(actor, bookingId) {
+    const fromBackend = await send<Message[]>(`/api/bookings/${encodeURIComponent(bookingId)}/messages`, actor)
+    const fromBrowser = getDb().messages.filter((m) => m.bookingId === bookingId)
+    return [...fromBrowser, ...fromBackend].sort((a, b) => Date.parse(a.sentAt) - Date.parse(b.sentAt))
   },
 
   async sendMessage(actor, bookingId, text) {
     if (!text.trim()) throw new ApiError(400, 'Write a message first.')
-    const booking = await httpApi.getBooking(actor, bookingId)
-    if (!booking.allowedActions.includes('SEND_MESSAGE')) {
-      throw new ApiError(409, 'Messages are read-only now that this booking has ended.')
-    }
-    const message = chat(bookingId, actor.userId, text.trim())
-    save()
+    const message = await send<Message>(`/api/bookings/${encodeURIComponent(bookingId)}/messages`, actor, {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    })
+    changed()
+    return message
+  },
+
+  async sendMedia(actor, bookingId, input) {
+    if (input.files.length === 0) throw new ApiError(400, 'Choose a photo or video first.')
+    const message = await send<Message>(`/api/bookings/${encodeURIComponent(bookingId)}/messages/media`, actor, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+    changed()
     return message
   },
 
@@ -295,6 +344,97 @@ export const httpApi: Pick<
     })
     changed()
     return dates
+  },
+
+  async getMySitterProfile(actor) {
+    const profile = await send<SitterProfileDraft | undefined>('/api/sitter-profile', actor)
+    return profile ? draftOf(profile) : null
+  },
+
+  async saveSitterProfile(actor, profile) {
+    const saved = await send<SitterProfileDraft>('/api/sitter-profile', actor, {
+      method: 'PUT',
+      body: JSON.stringify({
+        ...profile,
+        skills: profile.skills.map((skill) => skill.trim()).filter(Boolean),
+      }),
+    })
+    changed()
+    return draftOf(saved)
+  },
+
+  async getApplicantProfile(actor, sitterId) {
+    const profile = await send<SitterProfileDraft | undefined>(`/api/sitter-profile/${encodeURIComponent(sitterId)}`, actor)
+    return profile ? draftOf(profile) : null
+  },
+
+  async getMyApplication(actor) {
+    const applications = await send<VerificationApplicationView[]>('/api/verification-applications', actor)
+    return applications.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))[0] ?? null
+  },
+
+  listApplications(actor) {
+    return send<VerificationApplicationView[]>('/api/verification-applications', actor)
+  },
+
+  getApplication(actor, id) {
+    return send<VerificationApplicationView>(`/api/verification-applications/${encodeURIComponent(id)}`, actor)
+  },
+
+  async submitApplication(actor, files) {
+    const application = await send<VerificationApplicationView>('/api/verification-applications', actor, {
+      method: 'POST',
+      body: upload(files),
+    })
+    changed()
+    return application
+  },
+
+  async applicationAction(actor, id, action, input: ApplicationActionInput = {}) {
+    const application =
+      action === 'RESUBMIT'
+        ? await send<VerificationApplicationView>(`/api/verification-applications/${encodeURIComponent(id)}/resubmit`, actor, {
+            method: 'POST',
+            body: upload(input),
+          })
+        : await send<VerificationApplicationView>(
+            `/api/verification-applications/${encodeURIComponent(id)}/${ACTION_ENDPOINTS[action]}`,
+            actor,
+            { method: 'POST', body: verificationBody(action, input) },
+          )
+    changed()
+    return application
+  },
+
+  async openVerificationDocument(actor, id, kind: DocumentKind) {
+    let response: Response
+    try {
+      response = await fetch(`/api/verification-applications/${encodeURIComponent(id)}/documents/${kind}`, {
+        headers: { 'X-Pawfect-Actor': `${actor.role}:${actor.userId}` },
+      })
+    } catch {
+      throw new ApiError(503, BACKEND_DOWN)
+    }
+    if (!response.ok) {
+      const problem = ((await response.json().catch(() => null)) ?? {}) as Problem
+      throw new ApiError(response.status, problem.detail ?? 'That document didn’t open.')
+    }
+    const blob = await response.blob()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.target = '_blank'
+    link.rel = 'noopener'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  },
+
+  async recordProviderResult(actor, id, passed) {
+    await send(`/api/verification-applications/${encodeURIComponent(id)}/background-check/provider-result`, actor, {
+      method: 'POST',
+      body: JSON.stringify({ passed }),
+    })
+    changed()
   },
 
   subscribe(listener) {

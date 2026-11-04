@@ -1,13 +1,11 @@
-import { useState } from 'react'
 import { ReportButton } from '../../moderation/ReportButton'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../../api/client'
 import { petTypeLabel } from '../../api/labels'
 import { DISTRICTS } from '../../api/provisional'
 import { useApi } from '../../api/useApi'
 import { useActor } from '../../app/useActor'
 import { Stars } from '../../booking/ReviewSection'
-import { Button } from '../../components/Button'
 import { Loader } from '../../components/Loader'
 import { Photo } from '../../components/Photo'
 import { VerifiedMark } from '../../components/VerifiedMark'
@@ -19,21 +17,6 @@ export default function SitterProfilePage() {
   const [params] = useSearchParams()
   const actor = useActor()
   const { data: sitter, error } = useApi(() => api.getSitter(actor, id), [id])
-  const navigate = useNavigate()
-  const [opening, setOpening] = useState(false)
-  const [messageError, setMessageError] = useState<string | null>(null)
-
-  const message = async () => {
-    setOpening(true)
-    setMessageError(null)
-    try {
-      const conversation = await api.startConversation(actor, id)
-      navigate(`/owner/messages/${conversation.id}`)
-    } catch (err) {
-      setMessageError((err as Error).message)
-      setOpening(false)
-    }
-  }
 
   if (error) {
     return (
@@ -144,11 +127,7 @@ export default function SitterProfilePage() {
             Request a booking
           </Link>
           <div className="stack" style={{ gap: 'var(--s-2)' }}>
-            <Button variant="quiet" onClick={message} disabled={opening}>
-              {opening ? 'Opening…' : `Message ${first}`}
-            </Button>
-            <p className="t-small text-stone">Ask {first} anything before you book.</p>
-            {messageError && <p className="error-text">{messageError}</p>}
+            <p className="t-small text-stone">Once {first} accepts, you can chat with them in your booking.</p>
           </div>
         </aside>
       </div>

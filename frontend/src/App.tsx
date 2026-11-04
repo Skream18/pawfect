@@ -9,6 +9,7 @@ import { PawTrail } from './components/PawTrail'
 import { INTRO_ENABLED } from './intro/introGate'
 import { PawfectIntro } from './intro/PawfectIntro'
 import { AuthLayout } from './pages/auth/AuthLayout'
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
 import LoginPage from './pages/auth/LoginPage'
 import RegisterChoice from './pages/auth/RegisterChoice'
 import RegisterPage from './pages/auth/RegisterPage'
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="/styleguide" element={<Styleguide />} />
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/register" element={<RegisterChoice />} />
             <Route path="/register/:role" element={<RegisterPage />} />
           </Route>

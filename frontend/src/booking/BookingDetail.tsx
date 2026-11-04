@@ -17,7 +17,6 @@ import { Button } from '../components/Button'
 import { Loader } from '../components/Loader'
 import { StatusChip, type StatusTone } from '../components/StatusChip'
 import { longDate, money, moment, nightsLabel, relative } from '../lib/format'
-import { BookingChat } from './BookingChat'
 import { BookingTimeline } from './BookingTimeline'
 import { DemoPanel } from './DemoPanel'
 import { ReviewSection } from './ReviewSection'
@@ -56,7 +55,7 @@ function StatusNote({ b, isOwner, owner, sitter }: { b: BookingView; isOwner: bo
       if (isOwner) {
         return (
           <div className="note note-pending">
-            <p className="t-body">Waiting for {sitter} to reply. You can message them while you wait.</p>
+            <p className="t-body">Waiting for {sitter} to reply. You can chat once they accept and you pay.</p>
           </div>
         )
       }
@@ -323,7 +322,13 @@ export function BookingDetail({ id, actor, backTo, payTo }: Props) {
           <DemoPanel booking={b} actor={actor} otherName={otherName} />
         </div>
         <div className="split-aside">
-          <BookingChat booking={b} actor={actor} otherName={otherName} />
+          <section className="panel panel-pad stack" aria-label={`Messages with ${otherName}`}>
+            <h2 className="t-small font-semibold">Messages with {otherName}</h2>
+            <p className="t-small text-stone">Phone numbers and addresses stay private. Everything stays in Pawfect.</p>
+            <Link to={`${isOwner ? '/owner' : '/sitter'}/messages/${b.id}`} className="btn btn-primary">
+              View messages
+            </Link>
+          </section>
         </div>
       </div>
     </>

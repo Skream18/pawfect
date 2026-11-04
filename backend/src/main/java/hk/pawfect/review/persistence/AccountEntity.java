@@ -3,7 +3,7 @@ package hk.pawfect.review.persistence;
 import jakarta.persistence.*;
 import java.time.Instant;
 
-@Entity
+@Entity(name="ReviewAccountStatus")
 @Table(name="pf_account_status")
 public class AccountEntity {
     @Id public String id;

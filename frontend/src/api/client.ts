@@ -16,10 +16,12 @@ import type {
   SitterProfileDraft,
   SitterProfileView,
   SitterSearch,
+  VerificationUpload,
 } from './provisional'
 import type {
   BookingAction,
   BookingView,
+  DocumentKind,
   PaymentMethod,
   TransactionView,
   VerificationAction,
@@ -57,6 +59,7 @@ export interface PawfectApi {
   getSitter(actor: Actor, id: string): Promise<SitterProfileView>
   listMessages(actor: Actor, bookingId: string): Promise<Message[]>
   sendMessage(actor: Actor, bookingId: string, text: string): Promise<Message>
+  sendMedia(actor: Actor, bookingId: string, input: MediaMessageInput): Promise<Message>
   /** Direct messages between owners and sitters, newest conversation first. */
   listConversations(actor: Actor): Promise<ConversationView[]>
   /** Opens the conversation with another person, starting it if there isn't one yet. */
@@ -78,7 +81,11 @@ export interface PawfectApi {
   /** The applicant's profile, for the sitter themself or a reviewing admin. */
   getApplicantProfile(actor: Actor, sitterId: string): Promise<SitterProfileDraft | null>
   getApplication(actor: Actor, id: string): Promise<VerificationApplicationView>
-  submitApplication(actor: Actor, documents: string[]): Promise<VerificationApplicationView>
+  submitApplication(actor: Actor, files: VerificationUpload): Promise<VerificationApplicationView>
+  /** Opens a stored document in a new tab. */
+  openVerificationDocument(actor: Actor, applicationId: string, kind: DocumentKind): Promise<void>
+  /** Demo stand-in for the background-check provider calling back. */
+  recordProviderResult(actor: Actor, applicationId: string, passed: boolean): Promise<void>
   applicationAction(
     actor: Actor,
     id: string,
@@ -92,9 +99,15 @@ export interface PawfectApi {
   subscribe(listener: () => void): () => void
 }
 
+export interface MediaMessageInput {
+  fileType: 'PHOTO' | 'VIDEO'
+  files: { fileUrl: string; fileSizeKb: number }[]
+  durationSeconds?: number
+}
+
 /**
- * Bookings, the sitter's calendar and transactions use the real backend; everything else (sitter search and
- * profiles, verification, direct messages) is still someone else's backend to build and stays on the mock.
+ * Bookings, the sitter's calendar, transactions, sitter profiles and verification use the real backend.
+ * Sitter search and direct messages stay on the mock.
  */
 async function liveSitter(actor: Actor, id: string) {
   const profile = await mockApi.getSitter(actor, id)

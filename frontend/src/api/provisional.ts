@@ -94,8 +94,10 @@ export interface Message {
   fromUserId?: string
   kind: MessageKind
   text?: string
-  /** A graded photo in /photos, for PHOTO and VIDEO updates. */
   media?: { name: string; widths: number[]; alt: string; durationSeconds?: number }
+  /** Photo and video messages from the backend. Only each file's name and size are kept; the file isn't stored. */
+  attachments?: { fileUrl: string; fileSizeKb: number }[]
+  durationSeconds?: number
   sentAt: string
 }
 
@@ -136,7 +138,13 @@ export interface SitterProfileDraft {
   radiusKm: number
 }
 
-export interface ApplicationActionInput {
+/** The two files Submit Verification Documents sends. A resubmit may include only the one being replaced. */
+export interface VerificationUpload {
+  governmentId?: File
+  proofOfAddress?: File
+}
+
+export interface ApplicationActionInput extends VerificationUpload {
   documents?: string[]
   method?: 'MANUAL' | 'PROVIDER'
   passed?: boolean

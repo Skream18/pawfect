@@ -1,6 +1,11 @@
 spring:
   application:
     name: pawfect
+  servlet:
+    multipart:
+      # Just above the 10 MB document limit, so the domain can return its own message for an oversized file.
+      max-file-size: 11MB
+      max-request-size: 22MB
   datasource:
     url: ${SUPABASE_DB_URL}
     username: ${SUPABASE_DB_USER}
@@ -27,6 +32,37 @@ spring:
 pawfect:
   pricing:
     service-fee-rate: 0.12
+  # Authentication module (hk.pawfect.auth). Every value has a safe default; see backend/AUTH.md.
+  auth:
+    enforce-jwt: ${PAWFECT_AUTH_ENFORCE_JWT:false}
+    jwt:
+      secret: ${JWT_SECRET:}
+      issuer: ${JWT_ISSUER:pawfect}
+      audience: ${JWT_AUDIENCE:pawfect-app}
+      access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:60m}
+    otp:
+      length: 6
+      ttl: 10m
+      max-attempts: 5
+      resend-cooldown: 30s
+      max-codes-per-hour: 5
+      retention: 24h
+    mail:
+      provider: ${PAWFECT_MAIL_PROVIDER:log}
+      sendgrid-api-key: ${SENDGRID_API_KEY:}
+      from-address: ${MAIL_FROM_ADDRESS:no-reply@pawfect.hk}
+      from-name: ${MAIL_FROM_NAME:Pawfect}
+      sendgrid-template-id: ${SENDGRID_OTP_TEMPLATE_ID:}
+      sandbox-mode: ${SENDGRID_SANDBOX_MODE:false}
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:}
+      client-secret: ${GOOGLE_CLIENT_SECRET:}
+      redirect-uri: ${GOOGLE_REDIRECT_URI:{baseUrl}/api/auth/oauth2/callback/{registrationId}}
+      state-cookie-ttl: 5m
+      cookie-secure: ${GOOGLE_STATE_COOKIE_SECURE:true}
+    frontend:
+      oauth2-callback-url: ${FRONTEND_OAUTH2_CALLBACK_URL:http://localhost:5173/auth/callback}
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
 
 springdoc:
   api-docs:

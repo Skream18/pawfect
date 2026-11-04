@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { api, type Actor } from '../api/client'
 import type { Message } from '../api/provisional'
 import type { BookingView } from '../api/types'
@@ -14,6 +14,29 @@ interface Props {
   otherName: string
 }
 
+// Same limits as the backend (MessageService). The backend checks them again.
+const MAX_FILES = 10
+const MAX_FILE_KB = 20 * 1024
+
+const sizeLabel = (kb: number) => (kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`)
+const lengthLabel = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+
+/** Reads a video's length in the browser. Falls back to 1 second if the browser can't read it. */
+function videoSeconds(file: File): Promise<number> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file)
+    const video = document.createElement('video')
+    const done = (seconds: number) => {
+      URL.revokeObjectURL(url)
+      resolve(seconds)
+    }
+    video.preload = 'metadata'
+    video.onloadedmetadata = () => done(Number.isFinite(video.duration) ? Math.max(1, Math.round(video.duration)) : 1)
+    video.onerror = () => done(1)
+    video.src = url
+  })
+}
+
 function MessageItem({ message, own }: { message: Message; own: boolean }) {
   const when = <span className="t-micro text-stone">{moment(message.sentAt)}</span>
 
@@ -21,6 +44,26 @@ function MessageItem({ message, own }: { message: Message; own: boolean }) {
     return (
       <div className="chat-msg">
         <p className="chat-system">{message.text}</p>
+        {when}
+      </div>
+    )
+  }
+
+  // Photo and video messages from the backend: Pawfect keeps each file's name and size, not the file.
+  if ((message.kind === 'PHOTO' || message.kind === 'VIDEO') && !message.media) {
+    const label = message.kind === 'VIDEO' ? 'Video' : 'Photo'
+    const files = message.attachments ?? []
+    return (
+      <div className={`chat-msg ${own ? 'chat-msg-own' : ''}`}>
+        <div className={`bubble ${own ? 'bubble-own' : ''}`}>
+          <p className="font-semibold">{files.length > 1 ? `${files.length} ${label.toLowerCase()}s sent` : `${label} sent`}</p>
+          {files.map((a, i) => (
+            <p key={`${a.fileUrl}-${i}`} className="t-small">
+              {a.fileUrl} ({sizeLabel(a.fileSizeKb)}
+              {message.kind === 'VIDEO' && message.durationSeconds ? `, ${lengthLabel(message.durationSeconds)}` : ''})
+            </p>
+          ))}
+        </div>
         {when}
       </div>
     )
@@ -47,16 +90,28 @@ function MessageItem({ message, own }: { message: Message; own: boolean }) {
   )
 }
 
-/** Booking-scoped chat for both sides (§3.4). Contact details never appear; it locks once the booking ends. */
+/** Booking-scoped chat for both sides (§3.4). Contact details never appear; it stays locked until the booking is paid and is read-only once it ends. */
 export function BookingChat({ booking, actor, otherName }: Props) {
   const { data: messages, error } = useApi(() => api.listMessages(actor, booking.id), [booking.id, actor.userId])
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
   const body = useRef<HTMLDivElement>(null)
+  const photoInput = useRef<HTMLInputElement>(null)
+  const videoInput = useRef<HTMLInputElement>(null)
 
   const canSend = booking.allowedActions.includes('SEND_MESSAGE')
-  const canSendPhoto = booking.allowedActions.includes('SEND_PHOTO_UPDATE')
+
+  const locked = booking.paymentSummary !== 'PAID'
+  const isOwner = actor.role === 'OWNER'
+  const waitingNote =
+    booking.status === 'PENDING'
+      ? isOwner
+        ? `Chat opens once ${otherName} accepts and you pay.`
+        : `Chat opens once you accept and ${otherName} pays.`
+      : isOwner
+        ? 'Chat opens once you pay for this booking.'
+        : `Chat opens once ${otherName} pays.`
 
   useEffect(() => {
     if (body.current) body.current.scrollTop = body.current.scrollHeight
@@ -64,7 +119,7 @@ export function BookingChat({ booking, actor, otherName }: Props) {
 
   const send = async (e?: FormEvent) => {
     e?.preventDefault()
-    if (!draft.trim()) return
+    if (locked || !draft.trim()) return
     setSending(true)
     setSendError(null)
     try {
@@ -77,16 +132,38 @@ export function BookingChat({ booking, actor, otherName }: Props) {
     }
   }
 
-  const sendPhoto = async () => {
+  const sendFiles = async (fileType: 'PHOTO' | 'VIDEO', list: FileList | null) => {
+    const files = Array.from(list ?? [])
+    if (locked || files.length === 0) return
+    if (files.length > MAX_FILES) {
+      setSendError(`Send up to ${MAX_FILES} files at a time.`)
+      return
+    }
+    const tooBig = files.find((f) => f.size / 1024 > MAX_FILE_KB)
+    if (tooBig) {
+      setSendError(`${tooBig.name} is over 20 MB.`)
+      return
+    }
     setSending(true)
     setSendError(null)
     try {
-      await api.bookingAction(actor, booking.id, 'SEND_PHOTO_UPDATE')
+      const sent = await api.sendMedia(actor, booking.id, {
+        fileType,
+        files: files.map((f) => ({ fileUrl: f.name, fileSizeKb: Math.max(1, Math.ceil(f.size / 1024)) })),
+        durationSeconds: fileType === 'VIDEO' ? await videoSeconds(files[0]) : undefined,
+      })
+      console.log('sendMedia response', sent)
     } catch (err) {
+      console.log('sendMedia failed', err)
       setSendError((err as Error).message)
     } finally {
       setSending(false)
     }
+  }
+
+  const onPick = (fileType: 'PHOTO' | 'VIDEO') => (e: ChangeEvent<HTMLInputElement>) => {
+    void sendFiles(fileType, e.target.files)
+    e.target.value = '' // so choosing the same file again still fires
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -115,21 +192,36 @@ export function BookingChat({ booking, actor, otherName }: Props) {
           <textarea
             id={`compose-${booking.id}`}
             className="textarea"
-            placeholder={`Write to ${otherName}`}
+            placeholder={locked ? waitingNote : `Write to ${otherName}`}
             value={draft}
+            disabled={locked}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onKeyDown}
           />
+          {locked && <p className="t-small text-stone">{waitingNote}</p>}
           {sendError && <p className="error-text">{sendError}</p>}
+          <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={onPick('PHOTO')} />
+          <input ref={videoInput} type="file" accept="video/*" hidden onChange={onPick('VIDEO')} />
           <div className="composer-actions">
-            {canSendPhoto ? (
-              <button type="button" className="text-button link t-small" onClick={sendPhoto} disabled={sending}>
-                Send photo update
+            <span className="row-actions t-small">
+              <button
+                type="button"
+                className="text-button link"
+                onClick={() => photoInput.current?.click()}
+                disabled={locked || sending}
+              >
+                Photo
               </button>
-            ) : (
-              <span className="t-micro text-stone">Enter to send, Shift and Enter for a new line</span>
-            )}
-            <Button variant="quiet" type="submit" disabled={sending || !draft.trim()}>
+              <button
+                type="button"
+                className="text-button link"
+                onClick={() => videoInput.current?.click()}
+                disabled={locked || sending}
+              >
+                Video
+              </button>
+            </span>
+            <Button variant="quiet" type="submit" disabled={locked || sending || !draft.trim()}>
               {sending ? 'Sending…' : 'Send message'}
             </Button>
           </div>

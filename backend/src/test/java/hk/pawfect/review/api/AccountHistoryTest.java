@@ -62,7 +62,7 @@ class AccountHistoryTest extends ReviewIntegrationSupport {
     @Test void knownHistoryIncludesPaymentAndVerificationSources() {
         String id=booking("mei","wing",BookingStatus.COMPLETED,false);var b=bookings.findById(id).orElseThrow();
         bookings.save(Booking.reconstitute(b.id(),b.ownerId(),b.sitterId(),b.pets(),b.startDate(),b.endDate(),b.nightlyRate(),b.subtotal(),b.serviceFee(),b.sentAt(),b.replyDeadline(),b.status(),b.confirmedAt(),b.paymentDeadline(),null,null,b.checkedInAt(),b.completedAt(),false,false,List.of(hk.pawfect.payment.Transaction.charge(hk.pawfect.payment.PaymentMethod.CARD,Money.hkd(44000),Instant.now()))));
-        verification.save(hk.pawfect.verification.VerificationApplication.submit("v-"+UUID.randomUUID(),"wing",List.of("id.pdf"),Instant.now()));
+        verification.save(hk.pawfect.verification.VerificationApplication.submit("v-"+UUID.randomUUID(),"wing",List.of(hk.pawfect.verification.VerificationDocument.of(hk.pawfect.verification.DocumentKind.GOVERNMENT_ID,"id.pdf","application/pdf",new byte[]{1}),hk.pawfect.verification.VerificationDocument.of(hk.pawfect.verification.DocumentKind.PROOF_OF_ADDRESS,"address.pdf","application/pdf",new byte[]{2})),Instant.now()));
         assertThat(history.history(admin,"wing").activities()).extracting(Activity::kind).contains("PAYMENT","VERIFICATION");
     }
 }

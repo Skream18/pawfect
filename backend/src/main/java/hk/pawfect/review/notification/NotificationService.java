@@ -8,7 +8,7 @@ import hk.pawfect.review.persistence.ReportEntity;
 import hk.pawfect.review.persistence.ReviewEntity;
 
 import org.springframework.stereotype.Service;import org.springframework.transaction.annotation.Transactional;import java.time.Clock;
-@Service
+@Service("reviewNotificationService")
 public class NotificationService {
  private final MessageRepository messages;private final EmailJobRepository jobs;private final AccountDirectory directory;private final Clock clock;
  public NotificationService(MessageRepository messages,EmailJobRepository jobs,AccountDirectory directory,Clock clock){this.messages=messages;this.jobs=jobs;this.directory=directory;this.clock=clock;}
