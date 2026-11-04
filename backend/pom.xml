@@ -26,6 +26,11 @@
 			<artifactId>spring-boot-starter-validation</artifactId>
 		</dependency>
 		<dependency>
+			<!-- BCrypt only. Spring Security's filter chain is not on the classpath, so X-Pawfect-Actor stays. -->
+			<groupId>org.springframework.security</groupId>
+			<artifactId>spring-security-crypto</artifactId>
+		</dependency>
+		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
@@ -142,6 +147,13 @@
 							<includes>
 								<include>hk/pawfect/auth/**</include>
 								<include>hk/pawfect/booking/**</include>
+								<include>hk/pawfect/verification/**</include>
+								<include>hk/pawfect/account/**</include>
+								<include>hk/pawfect/profile/**</include>
+								<include>hk/pawfect/api/Verification*</include>
+								<include>hk/pawfect/api/SitterProfile*</include>
+								<include>hk/pawfect/api/PasswordReset*</include>
+								<include>hk/pawfect/api/UploadedDocuments*</include>
 							</includes>
 						</configuration>
 					</execution>
@@ -161,6 +173,37 @@
 									<limits>
 										<limit>
 											<counter>INSTRUCTION</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>0.85</minimum>
+										</limit>
+									</limits>
+								</rule>
+							</rules>
+						</configuration>
+					</execution>
+					<execution>
+						<!-- Same 85% gate for the verification, sitter profile and password reset module. -->
+						<id>check-verification</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<includes>
+								<include>hk/pawfect/verification/**</include>
+								<include>hk/pawfect/account/**</include>
+								<include>hk/pawfect/profile/**</include>
+								<include>hk/pawfect/api/Verification*</include>
+								<include>hk/pawfect/api/SitterProfile*</include>
+								<include>hk/pawfect/api/PasswordReset*</include>
+								<include>hk/pawfect/api/UploadedDocuments*</include>
+							</includes>
+							<rules>
+								<rule>
+									<element>BUNDLE</element>
+									<limits>
+										<limit>
+											<counter>LINE</counter>
 											<value>COVEREDRATIO</value>
 											<minimum>0.85</minimum>
 										</limit>

@@ -199,7 +199,12 @@ function profileProblems(p: SitterProfileDraft) {
 function applicationView(a: ApplicationRecord, actor: Actor): VerificationApplicationView {
   return {
     ...a,
-    documents: [...a.documents],
+    documents: a.documents.map((fileName, index) => ({
+      kind: index === 0 ? 'GOVERNMENT_ID' : 'PROOF_OF_ADDRESS',
+      fileName,
+      mediaType: 'application/pdf',
+      sizeBytes: 1,
+    })),
     backgroundChecks: a.backgroundChecks.map((c) => ({ ...c })),
     approved: a.status === 'APPROVED',
     allowedActions: allowedApplicationActions(a, actor),
@@ -545,8 +550,9 @@ export const mockApi: PawfectApi = {
     return s && s.bio ? draftOf(s) : null
   },
 
-  async submitApplication(actor, documents) {
+  async submitApplication(actor, files) {
     await latency()
+    const documents = [files.governmentId?.name, files.proofOfAddress?.name].filter((name): name is string => !!name)
     if (actor.role !== 'SITTER') throw new ApiError(403, 'Only sitters can apply.')
     const db = getDb()
     const sitter = db.sitters.find((x) => x.id === actor.userId)
@@ -573,7 +579,10 @@ export const mockApi: PawfectApi = {
     const a = findApplication(actor, id)
     if (action === 'REQUEST_REVISION' && !input.note?.trim()) throw new ApiError(400, 'A revision request needs a note for the sitter.')
     if (action === 'REJECT' && !input.reason?.trim()) throw new ApiError(400, 'A rejection needs a reason for the sitter.')
-    if (action === 'RESUBMIT' && !input.documents?.length) throw new ApiError(400, 'Upload at least one document to resubmit.')
+    const replacements = [input.governmentId?.name, input.proofOfAddress?.name].filter((name): name is string => !!name)
+    if (action === 'RESUBMIT' && replacements.length === 0 && !input.documents?.length) {
+      throw new ApiError(400, 'Upload at least one document to resubmit.')
+    }
     applyApplication(a, actor, action)
     const at = iso(now())
     switch (action) {
@@ -605,7 +614,9 @@ export const mockApi: PawfectApi = {
         a.decidedAt = at
         break
       case 'RESUBMIT':
-        a.documents.push(...input.documents!)
+        if (input.governmentId) a.documents[0] = input.governmentId.name
+        if (input.proofOfAddress) a.documents[1] = input.proofOfAddress.name
+        if (!input.governmentId && !input.proofOfAddress) a.documents.push(...input.documents!)
         a.submittedAt = at
         a.claimedBy = undefined
         break
@@ -617,6 +628,22 @@ export const mockApi: PawfectApi = {
   async listUnavailableDates(actor) {
     await latency()
     return [...(getDb().sitters.find((x) => x.id === actor.userId)?.unavailableDates ?? [])].sort()
+  },
+
+  async openVerificationDocument() {
+    throw new ApiError(404, 'That file is only stored after you upload it to the server.')
+  },
+
+  async recordProviderResult(_actor, applicationId, passed) {
+    await latency()
+    const a = getDb().applications.find((x) => x.id === applicationId)
+    const check = a?.backgroundChecks[a.backgroundChecks.length - 1]
+    if (!check || check.status !== 'PENDING' || check.method !== 'PROVIDER') {
+      throw new ApiError(409, 'There is no provider check waiting for a result')
+    }
+    check.status = passed ? 'PASSED' : 'FAILED'
+    check.completedAt = iso(now())
+    save()
   },
 
   async setDateUnavailable(actor, date, unavailable) {

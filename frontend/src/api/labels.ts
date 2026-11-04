@@ -6,6 +6,7 @@ import type {
   BookingStatus,
   CancellationReason,
   DeclineReason,
+  DocumentKind,
   FailureReason,
   PaymentMethod,
   PaymentSummary,
@@ -69,6 +70,11 @@ export const bookingActionLabel: Record<BookingAction, string> = {
   SEND_MESSAGE: 'Send message',
   SEND_PHOTO_UPDATE: 'Send photo update',
   LEAVE_REVIEW: 'Leave a review',
+}
+
+export const documentKindLabel: Record<DocumentKind, string> = {
+  GOVERNMENT_ID: 'Photo ID',
+  PROOF_OF_ADDRESS: 'Proof of address',
 }
 
 export const verificationActionLabel: Record<VerificationAction, string> = {

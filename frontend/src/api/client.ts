@@ -12,10 +12,12 @@ import type {
   SitterProfileDraft,
   SitterProfileView,
   SitterSearch,
+  VerificationUpload,
 } from './provisional'
 import type {
   BookingAction,
   BookingView,
+  DocumentKind,
   PaymentMethod,
   TransactionView,
   VerificationAction,
@@ -75,7 +77,11 @@ export interface PawfectApi {
   /** The applicant's profile, for the sitter themself or a reviewing admin. */
   getApplicantProfile(actor: Actor, sitterId: string): Promise<SitterProfileDraft | null>
   getApplication(actor: Actor, id: string): Promise<VerificationApplicationView>
-  submitApplication(actor: Actor, documents: string[]): Promise<VerificationApplicationView>
+  submitApplication(actor: Actor, files: VerificationUpload): Promise<VerificationApplicationView>
+  /** Opens a stored document in a new tab. */
+  openVerificationDocument(actor: Actor, applicationId: string, kind: DocumentKind): Promise<void>
+  /** Demo stand-in for the background-check provider calling back. */
+  recordProviderResult(actor: Actor, applicationId: string, passed: boolean): Promise<void>
   applicationAction(
     actor: Actor,
     id: string,
@@ -96,8 +102,8 @@ export interface MediaMessageInput {
 }
 
 /**
- * Bookings, the sitter's calendar and transactions use the real backend; everything else (sitter search and
- * profiles, verification, direct messages) is still someone else's backend to build and stays on the mock.
+ * Bookings, the sitter's calendar, transactions, sitter profiles and verification use the real backend.
+ * Sitter search and direct messages stay on the mock.
  */
 export const api: PawfectApi = { ...mockApi, ...httpApi }
 

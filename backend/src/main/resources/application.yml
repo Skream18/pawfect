@@ -1,6 +1,11 @@
 spring:
   application:
     name: pawfect
+  servlet:
+    multipart:
+      # Just above the 10 MB document limit, so the domain can return its own message for an oversized file.
+      max-file-size: 11MB
+      max-request-size: 22MB
   datasource:
     url: ${SUPABASE_DB_URL}
     username: ${SUPABASE_DB_USER}
