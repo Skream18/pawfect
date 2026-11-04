@@ -53,6 +53,7 @@ export interface PawfectApi {
   getSitter(actor: Actor, id: string): Promise<SitterProfileView>
   listMessages(actor: Actor, bookingId: string): Promise<Message[]>
   sendMessage(actor: Actor, bookingId: string, text: string): Promise<Message>
+  sendMedia(actor: Actor, bookingId: string, input: MediaMessageInput): Promise<Message>
   /** Direct messages between owners and sitters, newest conversation first. */
   listConversations(actor: Actor): Promise<ConversationView[]>
   /** Opens the conversation with another person, starting it if there isn't one yet. */
@@ -86,6 +87,12 @@ export interface PawfectApi {
 
   /** Called whenever data changes, so open screens can refresh. The HTTP client will poll or use a socket. */
   subscribe(listener: () => void): () => void
+}
+
+export interface MediaMessageInput {
+  fileType: 'PHOTO' | 'VIDEO'
+  files: { fileUrl: string; fileSizeKb: number }[]
+  durationSeconds?: number
 }
 
 /**
