@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 // The Invoker from the UML. Spring creates exactly one (a singleton), so there is a single point where commands run.
 // It does not know what a command does, only that it can execute it.
-@Component
+@Component("messagingInvoker")
 public class Invoker {
 
     // Keep only the most recent commands, so the list cannot grow forever.
