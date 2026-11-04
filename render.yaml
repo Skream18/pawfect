@@ -1,0 +1,57 @@
+# Render Blueprint for the Pawfect backend (Spring Boot, built from backend/Dockerfile).
+# The frontend stays on Vercel. See docs/DEPLOY.md for the full walkthrough.
+#
+# Values marked `sync: false` are secrets: Render asks for them once when the Blueprint is first applied.
+# Never put real values in this file.
+services:
+  - type: web
+    name: pawfect-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free # sleeps after ~15 min idle, so the first request after that takes about a minute
+    region: singapore # closest Render region to Hong Kong
+    branch: main
+    autoDeployTrigger: commit
+    healthCheckPath: /v3/api-docs
+    envVars:
+      # Render sends traffic to $PORT; the Dockerfile/Spring default is 8080.
+      - key: PORT
+        value: "8080"
+      # The free instance has 512 MB; keep the JVM heap inside it.
+      - key: JAVA_TOOL_OPTIONS
+        value: -Xmx384m -XX:+UseSerialGC
+
+      # Database (the team's Supabase Postgres; use the *pooler* host, see backend/.env.example)
+      - key: SUPABASE_DB_URL
+        sync: false
+      - key: SUPABASE_DB_USER
+        sync: false
+      - key: SUPABASE_DB_PASSWORD
+        sync: false
+
+      # Auth (see backend/AUTH.md)
+      - key: JWT_SECRET
+        generateValue: true # Render creates a random secret; it stays the same across deploys
+      - key: PAWFECT_AUTH_ENFORCE_JWT
+        value: "false" # the booking screens still identify callers by header; see docs/DEPLOY.md before changing
+      - key: PAWFECT_MAIL_PROVIDER
+        value: log # change to `sendgrid` once SENDGRID_API_KEY is set; `log` prints codes in Render's logs
+      - key: SENDGRID_API_KEY
+        sync: false
+      - key: MAIL_FROM_ADDRESS
+        value: no-reply@pawfect.hk
+
+      # Browser-facing URLs (fill in the real Vercel address)
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false # e.g. https://pawfect.vercel.app
+      - key: FRONTEND_OAUTH2_CALLBACK_URL
+        sync: false # e.g. https://pawfect.vercel.app/auth/callback
+
+      # Google sign-in (optional; leave blank to keep it off)
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false # e.g. https://pawfect.vercel.app/api/auth/oauth2/callback/google

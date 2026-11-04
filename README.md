@@ -6,6 +6,8 @@ This repository is the group project's working prototype: a designed website and
 
 **Fastest way to run the whole app (frontend + real backend) with one command: see [SETUP.md](SETUP.md).**
 
+**Putting it online** (frontend on Vercel, backend on Render, database on Supabase): see [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ---
 
 ## What's been built so far
@@ -18,7 +20,7 @@ This repository is the group project's working prototype: a designed website and
 | **Pet-owner screens** | Search sitters, sitter profile, send a booking request, booking timeline, chat, pay for a booking, leave a review, a dashboard of all bookings, and direct messages with sitters. |
 | **Sitter screens** | Profile, verification application (documents), requests dashboard with accept/decline, booking detail with check-in/out and photo updates, direct messages with owners, calendar and earnings. |
 | **Admin screens** | Verification queue and application review: start review, background check, request a revision, approve or reject. |
-| **Java backend** | Spring Boot domain model with state machines for bookings, sitter verification and payments, persisted to a real (Supabase-hosted) Postgres database, 990+ automated tests, and an OpenAPI spec the front end's types are generated from. |
+| **Java backend** | Spring Boot with state machines for bookings, sitter verification and payments, persisted to a real (Supabase-hosted) Postgres database. Also has real sign-in (email codes, passwords, Google, JWT), messaging with notifications, and reviews and reporting. 1,400+ automated tests, and an OpenAPI spec the front end's types are generated from. |
 
 **What's real vs. mock today:** bookings and the sitter's calendar are real. Sending a request, blocked days, accepting/declining, cancelling, paying, and checking in/out all go through the backend and persist to Postgres (see [SETUP.md](SETUP.md) to run it). Payments are simulated and always go through. Booking chat, review text, sitter profiles and search, verification and sign-in are still mocked in the browser. **Not built yet:** a real auth server, real email, and a real payment provider. Everything still temporary is labelled as such in the code (see *Swapping in the real backend* below).
 
@@ -98,7 +100,7 @@ The API runs on **http://localhost:8080**. The first run downloads Maven and the
 curl -H "X-Pawfect-Actor: SITTER:wing" http://localhost:5173/api/bookings
 ```
 
-`X-Pawfect-Actor` is a temporary stand-in for sign-in: `ROLE:userId`, where the role is `OWNER`, `SITTER` or `ADMIN`. (A teammate is replacing it with real JWT/OAuth2 auth separately.)
+`X-Pawfect-Actor` is a temporary stand-in for sign-in on the booking APIs: `ROLE:userId`, where the role is `OWNER`, `SITTER` or `ADMIN`. The real JWT sign-in exists (`backend/AUTH.md`) but is not enforced yet; see *Known gaps* in [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ---
 
@@ -164,7 +166,7 @@ Run these in `backend/` (use `mvnw.cmd` on Windows):
 | --- | --- |
 | `./mvnw spring-boot:run` | Starts the API on port 8080, with demo data |
 | `./mvnw test` | Runs all backend tests and rewrites `openapi.json` |
-| `./mvnw verify` | Runs backend tests, generates the JaCoCo report, and enforces the 85% line-coverage gate |
+| `./mvnw verify` | Runs backend tests, generates the JaCoCo report (`target/site/jacoco/index.html`), and enforces the coverage gates: booking 85% (instructions), verification 85% (lines), review 90% lines and 80% branches |
 
 **After changing the Java model:** run `./mvnw test` in `backend/`, then `npm run gen:api` in `frontend/`. The TypeScript types then match the Java ones again. If a status was added or removed, the front-end build fails until its wording is added to `src/api/labels.ts`. That's deliberate.
 
@@ -235,7 +237,7 @@ The booking and verification rules live **only in Java**. The front end shows wh
 
 ## Known limitations
 
-- **Sign-in is mocked.** Accounts, passwords (salted SHA-256) and sessions live in your browser. Codes show in the demo inbox instead of being emailed. Google and Apple sign-in aren't wired up.
+- **Sign-in is mocked by default.** Accounts, passwords (salted SHA-256) and sessions live in your browser, and codes show in the demo inbox. Set `VITE_AUTH_BACKEND=true` (in `frontend/.env.local`, or in Vercel's environment variables) to use the real backend sign-in instead (see `backend/AUTH.md`). Apple sign-in isn't wired up.
 - **Non-booking data isn't permanent.** Mocked features (messaging, reviews, sign-in) keep their data in your browser. Bookings persist to Postgres.
 - **Payments are simulated.** No card or WeChat Pay details are collected; every charge, refund and payout succeeds straight away (`SimulatedPaymentGateway`).
 - **The demo clock is per backend.** "Skip" moves your browser's clock and your own backend's clock together. Bookings live in the shared database, so skipping can expire or complete bookings your teammates also see.
