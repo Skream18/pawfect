@@ -39,7 +39,8 @@ public final class ProblemJsonSecurityHandlers {
                 write(response, HttpStatus.FORBIDDEN, "FORBIDDEN", "Your account can't do this.");
     }
 
-    private static void write(HttpServletResponse response, HttpStatus status, String code, String detail) throws IOException {
+    /** Writes one problem response; also used by {@link JwtActorBridgeFilter} to refuse a disabled account's token. */
+    static void write(HttpServletResponse response, HttpStatus status, String code, String detail) throws IOException {
         if (response.isCommitted()) return;
         response.setStatus(status.value());
         response.setContentType("application/problem+json");

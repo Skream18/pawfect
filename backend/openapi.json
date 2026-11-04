@@ -10,6 +10,35 @@
     "description" : "Generated server url"
   } ],
   "paths" : {
+    "/api/auth/login" : {
+      "post" : {
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthToken"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Log in with email and password",
+        "tags" : [ "Authentication" ]
+      }
+    },
     "/api/auth/me" : {
       "get" : {
         "operationId" : "currentUser",
@@ -26,6 +55,33 @@
           }
         },
         "summary" : "The signed-in user, from the Bearer token",
+        "tags" : [ "Authentication" ]
+      },
+      "patch" : {
+        "operationId" : "updateCurrentUser",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthUser"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Change the signed-in user's name",
         "tags" : [ "Authentication" ]
       }
     },
@@ -54,7 +110,7 @@
             "description" : "OK"
           }
         },
-        "summary" : "Email a one-time code for sign-up or log-in (also used to resend)",
+        "summary" : "Email a one-time code for sign-up or password reset (also used to resend)",
         "tags" : [ "Authentication" ]
       }
     },
@@ -76,6 +132,35 @@
             "content" : {
               "*/*" : {
                 "schema" : {
+                  "$ref" : "#/components/schemas/CodeTicket"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Check the emailed code; returns a single-use ticket for the next step",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/auth/password/reset" : {
+      "post" : {
+        "operationId" : "resetPassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
                   "$ref" : "#/components/schemas/AuthToken"
                 }
               }
@@ -83,7 +168,7 @@
             "description" : "OK"
           }
         },
-        "summary" : "Check the emailed code; creates the account for REGISTER and returns a signed JWT",
+        "summary" : "Forgot password, last step: set a new password and sign in",
         "tags" : [ "Authentication" ]
       }
     },
@@ -103,6 +188,54 @@
           }
         },
         "summary" : "Sign-in methods this server offers",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/auth/register" : {
+      "post" : {
+        "operationId" : "register",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthToken"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Sign-up, last step: name and password; creates the account and signs in",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/auth/token/refresh" : {
+      "post" : {
+        "operationId" : "refreshToken",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthToken"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "A fresh access token for the signed-in user, before the current one expires",
         "tags" : [ "Authentication" ]
       }
     },
@@ -697,7 +830,7 @@
         "type" : "object",
         "description" : "Which sign-in methods this server offers.",
         "properties" : {
-          "emailOtp" : {
+          "emailPassword" : {
             "type" : "boolean"
           },
           "google" : {
@@ -929,6 +1062,25 @@
         "type" : "string",
         "enum" : [ "OWNER_WITHDREW", "OWNER_CANCELLED", "SITTER_CANCELLED", "PAYMENT_NOT_COMPLETED" ]
       },
+      "CodeTicket" : {
+        "type" : "object",
+        "description" : "Proof the right code was entered. Send it once, with the password (and name for sign-up), before expiresAt.",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "purpose" : {
+            "$ref" : "#/components/schemas/OtpPurpose"
+          },
+          "ticket" : {
+            "type" : "string"
+          }
+        }
+      },
       "DeclineReason" : {
         "type" : "string",
         "enum" : [ "SITTER_DECLINED", "DATES_UNAVAILABLE" ]
@@ -948,6 +1100,23 @@
         "type" : "string",
         "enum" : [ "INSUFFICIENT_FUNDS", "CARD_DECLINED", "PROVIDER_UNAVAILABLE" ]
       },
+      "LoginRequest" : {
+        "type" : "object",
+        "description" : "Log in with the email and password chosen at sign-up.",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email", "password" ]
+      },
       "Money" : {
         "type" : "object",
         "properties" : {
@@ -965,17 +1134,11 @@
       },
       "OtpCodeRequest" : {
         "type" : "object",
-        "description" : "Ask for a one-time code by email, to sign up (REGISTER) or log in (LOGIN).",
+        "description" : "Email a one-time code: to sign up (REGISTER) or to choose a new password (RESET_PASSWORD). Also used to resend.",
         "properties" : {
           "email" : {
             "type" : "string",
             "maxLength" : 254,
-            "minLength" : 0
-          },
-          "name" : {
-            "type" : "string",
-            "description" : "Optional for REGISTER: the name to show on the account.",
-            "maxLength" : 120,
             "minLength" : 0
           },
           "purpose" : {
@@ -983,7 +1146,7 @@
           },
           "role" : {
             "$ref" : "#/components/schemas/Role",
-            "description" : "Required for REGISTER: OWNER or SITTER. Ignored for LOGIN."
+            "description" : "Required for REGISTER: OWNER or SITTER. Ignored for RESET_PASSWORD."
           }
         },
         "required" : [ "email", "purpose" ]
@@ -1011,10 +1174,11 @@
       },
       "OtpPurpose" : {
         "type" : "string",
-        "enum" : [ "REGISTER", "LOGIN" ]
+        "enum" : [ "REGISTER", "RESET_PASSWORD" ]
       },
       "OtpVerifyRequest" : {
         "type" : "object",
+        "description" : "The code from the email.",
         "properties" : {
           "code" : {
             "type" : "string",
@@ -1026,17 +1190,27 @@
             "maxLength" : 254,
             "minLength" : 0
           },
-          "name" : {
-            "type" : "string",
-            "description" : "Optional for REGISTER: overrides the name given when the code was requested.",
-            "maxLength" : 120,
-            "minLength" : 0
-          },
           "purpose" : {
             "$ref" : "#/components/schemas/OtpPurpose"
           }
         },
         "required" : [ "code", "email", "purpose" ]
+      },
+      "PasswordResetRequest" : {
+        "type" : "object",
+        "description" : "\"Forgot password?\", last step: sets the new password and signs in.",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          },
+          "ticket" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "password", "ticket" ]
       },
       "PaymentMethod" : {
         "type" : "string",
@@ -1045,6 +1219,27 @@
       "PaymentSummary" : {
         "type" : "string",
         "enum" : [ "NOT_DUE", "UNPAID", "PROCESSING", "PAYMENT_FAILED", "PAID", "REFUND_PROCESSING", "REFUND_FAILED", "REFUNDED" ]
+      },
+      "RegisterRequest" : {
+        "type" : "object",
+        "description" : "Sign-up, last step: creates the account and signs in.",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          },
+          "ticket" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "name", "password", "ticket" ]
       },
       "Role" : {
         "type" : "string",
@@ -1102,6 +1297,18 @@
           }
         },
         "required" : [ "unavailable" ]
+      },
+      "UpdateProfileRequest" : {
+        "type" : "object",
+        "description" : "Change the name shown on the signed-in account.",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
       },
       "VerificationAction" : {
         "type" : "string",

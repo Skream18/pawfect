@@ -34,9 +34,3 @@ build/
 
 ### Environment ###
 .env
-
-### Local settings with passwords ###
-config/
-
-### Local settings with passwords ###
-config/
