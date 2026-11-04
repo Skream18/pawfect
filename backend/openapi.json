@@ -327,64 +327,6 @@
         "tags" : [ "Authentication" ]
       }
     },
-    "/api/auth/password-reset" : {
-      "post" : {
-        "operationId" : "requestPasswordReset",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/EmailRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/MessageResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "Email a reset code if the address is registered",
-        "tags" : [ "password-reset-controller" ]
-      }
-    },
-    "/api/auth/password-reset/confirm" : {
-      "post" : {
-        "operationId" : "confirmPasswordReset",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ConfirmRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/MessageResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "Set a new password with the emailed code",
-        "tags" : [ "password-reset-controller" ]
-      }
-    },
     "/api/auth/password/reset" : {
       "post" : {
         "operationId" : "resetPassword",
@@ -2431,24 +2373,6 @@
           }
         }
       },
-      "ConfirmRequest" : {
-        "type" : "object",
-        "properties" : {
-          "code" : {
-            "type" : "string",
-            "minLength" : 1
-          },
-          "email" : {
-            "type" : "string",
-            "minLength" : 1
-          },
-          "newPassword" : {
-            "type" : "string",
-            "minLength" : 1
-          }
-        },
-        "required" : [ "code", "email", "newPassword" ]
-      },
       "DeclineReason" : {
         "type" : "string",
         "enum" : [ "SITTER_DECLINED", "DATES_UNAVAILABLE" ]
@@ -2486,16 +2410,6 @@
           }
         },
         "required" : [ "fileName", "kind", "mediaType", "sizeBytes" ]
-      },
-      "EmailRequest" : {
-        "type" : "object",
-        "properties" : {
-          "email" : {
-            "type" : "string",
-            "minLength" : 1
-          }
-        },
-        "required" : [ "email" ]
       },
       "EmailSetup" : {
         "type" : "object",
@@ -2729,14 +2643,6 @@
       "MessageKind" : {
         "type" : "string",
         "enum" : [ "TEXT", "PHOTO", "VIDEO", "SYSTEM" ]
-      },
-      "MessageResponse" : {
-        "type" : "object",
-        "properties" : {
-          "message" : {
-            "type" : "string"
-          }
-        }
       },
       "MessageView" : {
         "type" : "object",

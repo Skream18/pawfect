@@ -157,7 +157,6 @@
 								<include>hk/pawfect/profile/**</include>
 								<include>hk/pawfect/api/Verification*</include>
 								<include>hk/pawfect/api/SitterProfile*</include>
-								<include>hk/pawfect/api/PasswordReset*</include>
 								<include>hk/pawfect/api/UploadedDocuments*</include>
 							</includes>
 						</configuration>
@@ -200,7 +199,6 @@
 								<include>hk/pawfect/profile/**</include>
 								<include>hk/pawfect/api/Verification*</include>
 								<include>hk/pawfect/api/SitterProfile*</include>
-								<include>hk/pawfect/api/PasswordReset*</include>
 								<include>hk/pawfect/api/UploadedDocuments*</include>
 							</includes>
 							<rules>
