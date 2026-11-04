@@ -38,5 +38,5 @@ build/
 ### Local settings with passwords ###
 config/
 
-### Local settings with passwords ###
-config/
+# Local database artifacts (never commit user data).
+data/

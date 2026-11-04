@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "preview": "vite preview",
     "photos": "node scripts/grade-photos.mjs ../Samples public/photos",
-    "gen:api": "openapi-typescript ../backend/openapi.json -o src/api/schema.ts --root-types --root-types-no-schema-prefix --enum-values"
+    "gen:api": "openapi-typescript ../backend/openapi.json -o src/api/schema.ts --root-types --root-types-no-schema-prefix --enum-values",
+    "test:moderation": "node tests/run-moderation.mjs"
   },
   "overrides": {
     "openapi-typescript": {

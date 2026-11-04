@@ -30,7 +30,7 @@ import java.util.List;
 
 /** Example bookings, sitter profiles and verification applications in every interesting state. */
 @Component
-@Profile("!test")
+@Profile("!test & !live")
 public class DemoData implements ApplicationRunner {
 
     private final BookingRepository bookings;

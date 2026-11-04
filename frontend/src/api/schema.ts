@@ -4,6 +4,273 @@
  */
 
 export interface paths {
+    "/api/account/messages/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["account"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["accounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/accounts/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/email/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["emailStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/email/test/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["testEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Log in with email and password */
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in user, from the Bearer token */
+        get: operations["currentUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change the signed-in user's name */
+        patch: operations["updateCurrentUser"];
+        trace?: never;
+    };
+    "/api/auth/otp/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Email a one-time code for sign-up or password reset (also used to resend) */
+        post: operations["requestOtpCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/otp/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check the emailed code; returns a single-use ticket for the next step */
+        post: operations["verifyOtpCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Email a reset code if the address is registered */
+        post: operations["requestPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/password-reset/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set a new password with the emailed code */
+        post: operations["confirmPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Forgot password, last step: set a new password and sign in */
+        post: operations["resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sign-in methods this server offers */
+        get: operations["authProviders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign-up, last step: name and password; creates the account and signs in */
+        post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/token/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A fresh access token for the signed-in user, before the current one expires */
+        post: operations["refreshToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bookings": {
         parameters: {
             query?: never;
@@ -33,6 +300,41 @@ export interface paths {
         get: operations["quoteBooking"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookings/{bookingId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** View Chat History for one booking */
+        get: operations["listBookingMessages"];
+        put?: never;
+        /** Send Text Message */
+        post: operations["sendBookingMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookings/{bookingId}/messages/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Photo or Video Message */
+        post: operations["sendBookingMediaMessage"];
         delete?: never;
         options?: never;
         head?: never;
@@ -161,10 +463,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["review"];
         put?: never;
-        /** Records that the owner left a review; the review itself is stored by §3.5 */
-        post: operations["markBookingReviewed"];
+        /** Permanently submit the owner review for a completed booking */
+        post: operations["submitBookingReview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -220,6 +522,137 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports"];
+        put?: never;
+        post: operations["report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/evidence/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["evidence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reportPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{id}/followups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["followups"];
+        put?: never;
+        post: operations["addFollowup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sitter-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in sitter's professional profile, if they have one */
+        get: operations["getSitterProfile"];
+        /** Create/Update Sitter Profile */
+        put: operations["saveSitterProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sitter-profile/{sitterId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A sitter's profile, for that sitter or a reviewing admin */
+        get: operations["getApplicantProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sitters/{id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transactions": {
         parameters: {
             query?: never;
@@ -247,7 +680,175 @@ export interface paths {
         /** All applications for admins; a sitter's own applications for sitters */
         get: operations["listVerificationApplications"];
         put?: never;
+        /** Submit Verification Documents */
+        post: operations["submitVerificationDocuments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/verification-applications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getVerificationApplication"];
+        put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/verification-applications/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Documents */
+        post: operations["approveVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/verification-applications/{id}/background-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startBackgroundCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/verification-applications/{id}/background-check/provider-result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demo stand-in for the background-check provider calling back */
+        post: operations["recordProviderBackgroundCheckResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/verification-applications/{id}/background-check/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordBackgroundCheckResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/verification-applications/{id}/documents/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The stored file, for the sitter or a reviewing admin */
+        get: operations["openVerificationDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/verification-applications/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verification Failed */
+        post: operations["rejectVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/verification-applications/{id}/request-revision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request Revision */
+        post: operations["requestVerificationRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/verification-applications/{id}/resubmit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace one or both documents after a revision request */
+        post: operations["resubmitVerificationDocuments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/verification-applications/{id}/start-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Claim a submitted application */
+        post: operations["startVerificationReview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -258,8 +859,52 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccountView: {
+            notices: components["schemas"]["NoticeView"][];
+            suspended: boolean;
+        };
+        Activity: {
+            /** Format: date-time */
+            at: string;
+            details: string;
+            id: string;
+            kind: string;
+            title: string;
+        };
+        /** @description Which sign-in methods this server offers. */
+        AuthProviders: {
+            emailPassword?: boolean;
+            google?: boolean;
+            /** @description Open in the browser (full-page navigation), adding ?role=OWNER or ?role=SITTER when signing up. */
+            googleAuthorizationUrl?: string;
+        };
+        /** @description Send accessToken as `Authorization: Bearer <accessToken>` on API calls. */
+        AuthToken: {
+            accessToken?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: int64 */
+            expiresIn?: number;
+            tokenType?: string;
+            user?: components["schemas"]["AuthUser"];
+        };
+        /** @description The signed-in person. */
+        AuthUser: {
+            email?: string;
+            emailVerified?: boolean;
+            googleLinked?: boolean;
+            id?: string;
+            name?: string;
+            role?: components["schemas"]["Role"];
+        };
         /** @enum {string} */
         BackgroundCheckMethod: "MANUAL" | "PROVIDER";
+        BackgroundCheckRequest: {
+            method?: components["schemas"]["BackgroundCheckMethod"];
+        };
+        BackgroundCheckResultRequest: {
+            passed?: boolean;
+        };
         /** @enum {string} */
         BackgroundCheckStatus: "PENDING" | "PASSED" | "FAILED";
         BackgroundCheckView: {
@@ -292,6 +937,10 @@ export interface components {
             serviceFee: components["schemas"]["Money"];
             subtotal: components["schemas"]["Money"];
             total: components["schemas"]["Money"];
+        };
+        BookingReview: {
+            review?: components["schemas"]["ReviewView"];
+            reviewRecorded: boolean;
         };
         /** @enum {string} */
         BookingStatus: "PENDING" | "CONFIRMED" | "IN_PROGRESS" | "COMPLETED" | "DECLINED" | "EXPIRED" | "CANCELLED";
@@ -326,6 +975,19 @@ export interface components {
         };
         /** @enum {string} */
         CancellationReason: "OWNER_WITHDREW" | "OWNER_CANCELLED" | "SITTER_CANCELLED" | "PAYMENT_NOT_COMPLETED";
+        /** @description Proof the right code was entered. Send it once, with the password (and name for sign-up), before expiresAt. */
+        CodeTicket: {
+            email?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            purpose?: components["schemas"]["OtpPurpose"];
+            ticket?: string;
+        };
+        ConfirmRequest: {
+            code: string;
+            email: string;
+            newPassword: string;
+        };
         /** @enum {string} */
         DeclineReason: "SITTER_DECLINED" | "DATES_UNAVAILABLE";
         DemoClockView: {
@@ -336,7 +998,118 @@ export interface components {
             offsetMs: number;
         };
         /** @enum {string} */
+        DocumentKind: "GOVERNMENT_ID" | "PROOF_OF_ADDRESS";
+        DocumentView: {
+            fileName: string;
+            kind: components["schemas"]["DocumentKind"];
+            mediaType: string;
+            /** Format: int32 */
+            sizeBytes: number;
+        };
+        EmailRequest: {
+            email: string;
+        };
+        EmailSetup: {
+            configured?: boolean;
+            guidance?: string;
+        };
+        EvidenceInput: {
+            dataUrl?: string;
+            name?: string;
+            /** Format: int32 */
+            size?: number;
+            type?: string;
+        };
+        EvidenceView: {
+            id: string;
+            name: string;
+            /** Format: int32 */
+            size: number;
+            type: string;
+        };
+        /** @enum {string} */
         FailureReason: "INSUFFICIENT_FUNDS" | "CARD_DECLINED" | "PROVIDER_UNAVAILABLE";
+        FollowupPage: {
+            /** Format: int64 */
+            evidenceCount: number;
+            hasNext: boolean;
+            items: components["schemas"]["FollowupView"][];
+            /** Format: int64 */
+            total: number;
+        };
+        FollowupRequest: {
+            clientRequestId?: string;
+            evidence?: components["schemas"]["EvidenceInput"][];
+            text?: string;
+        };
+        FollowupView: {
+            /** Format: date-time */
+            createdAt: string;
+            evidence: components["schemas"]["EvidenceView"][];
+            id: string;
+            text: string;
+        };
+        History: {
+            activities: components["schemas"]["Activity"][];
+            /** Format: int64 */
+            bookingCount: number;
+            limitations: string[];
+            person: components["schemas"]["Person"];
+            role: string;
+            suspended: boolean;
+        };
+        /** @description Log in with the email and password chosen at sign-up. */
+        LoginRequest: {
+            email: string;
+            password: string;
+        };
+        MediaAttachmentView: {
+            attachmentId: string;
+            /** Format: int32 */
+            fileSizeKb: number;
+            fileType: components["schemas"]["MediaType"];
+            fileUrl: string;
+        };
+        MediaFile: {
+            /**
+             * Format: int32
+             * @description Size of the file in KB.
+             */
+            fileSizeKb: number;
+            /** @description A label for the file. The file itself is not stored. */
+            fileUrl: string;
+        };
+        MediaMessageCreateRequest: {
+            /**
+             * Format: int32
+             * @description Length of the video in seconds. Only for videos.
+             */
+            durationSeconds?: number;
+            fileType: components["schemas"]["MediaType"];
+            files: components["schemas"]["MediaFile"][];
+        };
+        /** @enum {string} */
+        MediaType: "PHOTO" | "VIDEO";
+        MessageCreateRequest: {
+            text: string;
+        };
+        /** @enum {string} */
+        MessageKind: "TEXT" | "PHOTO" | "VIDEO" | "SYSTEM";
+        MessageResponse: {
+            message?: string;
+        };
+        MessageView: {
+            attachments: components["schemas"]["MediaAttachmentView"][];
+            bookingId: string;
+            /** Format: int32 */
+            durationSeconds?: number;
+            fromUserId?: string;
+            id: string;
+            kind: components["schemas"]["MessageKind"];
+            /** Format: date-time */
+            sentAt: string;
+            text?: string;
+        };
         Money: {
             /**
              * Format: int64
@@ -346,10 +1119,190 @@ export interface components {
             /** @enum {string} */
             currency: "HKD";
         };
+        NoticeView: {
+            /** Format: int32 */
+            attempts: number;
+            /** Format: date-time */
+            createdAt: string;
+            emailStatus: string;
+            id: string;
+            /** Format: date-time */
+            readAt?: string;
+            reviewId?: string;
+            senderUserId?: string;
+            text: string;
+            userId: string;
+        };
+        /** @description Email a one-time code: to sign up (REGISTER) or to choose a new password (RESET_PASSWORD). Also used to resend. */
+        OtpCodeRequest: {
+            email: string;
+            purpose: components["schemas"]["OtpPurpose"];
+            /** @description Required for REGISTER: OWNER or SITTER. Ignored for RESET_PASSWORD. */
+            role?: components["schemas"]["Role"];
+        };
+        /** @description A code was emailed. Offer "Resend" once resendAt has passed. */
+        OtpCodeSent: {
+            /** Format: int32 */
+            codeLength?: number;
+            email?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: date-time */
+            resendAt?: string;
+        };
+        /** @enum {string} */
+        OtpPurpose: "REGISTER" | "RESET_PASSWORD";
+        /** @description The code from the email. */
+        OtpVerifyRequest: {
+            code: string;
+            email: string;
+            purpose: components["schemas"]["OtpPurpose"];
+        };
+        /** @description "Forgot password?", last step: sets the new password and signs in. */
+        PasswordResetRequest: {
+            password: string;
+            ticket: string;
+        };
         /** @enum {string} */
         PaymentMethod: "CARD" | "WECHAT_PAY";
         /** @enum {string} */
         PaymentSummary: "NOT_DUE" | "UNPAID" | "PROCESSING" | "PAYMENT_FAILED" | "PAID" | "REFUND_PROCESSING" | "REFUND_FAILED" | "REFUNDED";
+        Person: {
+            id: string;
+            name: string;
+            role: string;
+            suspended: boolean;
+        };
+        /** @enum {string} */
+        PetType: "DOG" | "CAT" | "BIRD" | "SMALL_ANIMAL";
+        ReadRequest: {
+            messageIds?: string[];
+        };
+        /** @enum {string} */
+        Reason: "SERVICE_DISPUTE" | "SAFETY_VIOLATION" | "CONTENT_VIOLATION";
+        /** @description Sign-up, last step: creates the account and signs in. */
+        RegisterRequest: {
+            name: string;
+            password: string;
+            ticket: string;
+        };
+        RejectionRequest: {
+            /** Format: date */
+            reapplyAfter?: string;
+            reason?: string;
+        };
+        ReportPage: {
+            hasNext: boolean;
+            items: components["schemas"]["ReportView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int64 */
+            pendingCount: number;
+            /** Format: int64 */
+            resolvedCount: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        ReportRequest: {
+            details?: string;
+            evidence?: components["schemas"]["EvidenceInput"][];
+            reason?: components["schemas"]["Reason"];
+            reviewId?: string;
+            userId?: string;
+        };
+        ReportView: {
+            /** Format: date-time */
+            createdAt: string;
+            decision?: string;
+            details: string;
+            evidence: components["schemas"]["EvidenceView"][];
+            id: string;
+            /** Format: int32 */
+            rating?: number;
+            reason: components["schemas"]["Reason"];
+            reportedUserId: string;
+            reporterId: string;
+            reporterName: string;
+            resolution?: components["schemas"]["Resolution"];
+            /** Format: date-time */
+            resolvedAt?: string;
+            resolvedBy?: string;
+            reviewId?: string;
+            reviewRemoved: boolean;
+            reviewText?: string;
+            status: components["schemas"]["Status"];
+            targetName: string;
+        };
+        /** @enum {string} */
+        Resolution: "DISMISS" | "REMOVE_REVIEW" | "WARN" | "SUSPEND";
+        ResolveRequest: {
+            decision?: string;
+            removeReview?: boolean;
+            resolution?: components["schemas"]["Resolution"];
+        };
+        ReviewRequest: {
+            comment?: string;
+            rating: string;
+        };
+        ReviewView: {
+            bookingId: string;
+            comment?: string;
+            /** Format: date-time */
+            createdAt: string;
+            id: string;
+            ownerName: string;
+            /** Format: int32 */
+            rating: number;
+            /** Format: date-time */
+            removedAt?: string;
+            sitterId: string;
+        };
+        RevisionRequest: {
+            /** Format: date */
+            deadline?: string;
+            note?: string;
+        };
+        /** @enum {string} */
+        Role: "OWNER" | "SITTER" | "ADMIN";
+        SitterProfileRequest: {
+            bio?: string;
+            districtId?: string;
+            nightlyRate?: components["schemas"]["Money"];
+            petTypes?: components["schemas"]["PetType"][];
+            /** Format: int32 */
+            radiusKm?: number;
+            skills?: string[];
+        };
+        SitterProfileView: {
+            bio: string;
+            districtId: string;
+            /** @description True until the sitter submits verification documents */
+            documentsRequired: boolean;
+            nightlyRate: components["schemas"]["Money"];
+            petTypes: components["schemas"]["PetType"][];
+            /** Format: int32 */
+            radiusKm: number;
+            skills: string[];
+        };
+        /** @enum {string} */
+        Status: "PENDING" | "RESOLVED";
+        Summary: {
+            /** Format: double */
+            averageRating?: number;
+            /** Format: int32 */
+            reviewCount: number;
+            reviews: components["schemas"]["ReviewView"][];
+            sitterId: string;
+            suspended: boolean;
+        };
+        TestEmailResult: {
+            message?: string;
+            messageId?: string;
+            smtpResponse?: string;
+            status?: string;
+        };
         /** @enum {string} */
         TransactionKind: "BOOKING_CHARGE" | "REFUND" | "SITTER_PAYOUT";
         /** @enum {string} */
@@ -371,13 +1324,9 @@ export interface components {
         UnavailableDateRequest: {
             unavailable: boolean;
         };
-        /** @enum {string} */
-        DocumentKind: "GOVERNMENT_ID" | "PROOF_OF_ADDRESS";
-        DocumentView: {
-            fileName: string;
-            kind: components["schemas"]["DocumentKind"];
-            mediaType: string;
-            sizeBytes: number;
+        /** @description Change the name shown on the signed-in account. */
+        UpdateProfileRequest: {
+            name: string;
         };
         /** @enum {string} */
         VerificationAction: "START_REVIEW" | "START_BACKGROUND_CHECK" | "RECORD_BACKGROUND_CHECK_RESULT" | "REQUEST_REVISION" | "APPROVE" | "REJECT" | "RESUBMIT";
@@ -412,33 +1361,479 @@ export interface components {
     headers: never;
     pathItems: never;
 }
+export type AccountView = components['schemas']['AccountView'];
+export type Activity = components['schemas']['Activity'];
+export type AuthProviders = components['schemas']['AuthProviders'];
+export type AuthToken = components['schemas']['AuthToken'];
+export type AuthUser = components['schemas']['AuthUser'];
 export type BackgroundCheckMethod = components['schemas']['BackgroundCheckMethod'];
+export type BackgroundCheckRequest = components['schemas']['BackgroundCheckRequest'];
+export type BackgroundCheckResultRequest = components['schemas']['BackgroundCheckResultRequest'];
 export type BackgroundCheckStatus = components['schemas']['BackgroundCheckStatus'];
 export type BackgroundCheckView = components['schemas']['BackgroundCheckView'];
 export type BookingAction = components['schemas']['BookingAction'];
 export type BookingActionRequest = components['schemas']['BookingActionRequest'];
 export type BookingCreateRequest = components['schemas']['BookingCreateRequest'];
 export type BookingQuoteView = components['schemas']['BookingQuoteView'];
+export type BookingReview = components['schemas']['BookingReview'];
 export type BookingStatus = components['schemas']['BookingStatus'];
 export type BookingView = components['schemas']['BookingView'];
 export type CancellationReason = components['schemas']['CancellationReason'];
+export type CodeTicket = components['schemas']['CodeTicket'];
+export type ConfirmRequest = components['schemas']['ConfirmRequest'];
 export type DeclineReason = components['schemas']['DeclineReason'];
 export type DemoClockView = components['schemas']['DemoClockView'];
 export type DocumentKind = components['schemas']['DocumentKind'];
 export type DocumentView = components['schemas']['DocumentView'];
+export type EmailRequest = components['schemas']['EmailRequest'];
+export type EmailSetup = components['schemas']['EmailSetup'];
+export type EvidenceInput = components['schemas']['EvidenceInput'];
+export type EvidenceView = components['schemas']['EvidenceView'];
 export type FailureReason = components['schemas']['FailureReason'];
+export type FollowupPage = components['schemas']['FollowupPage'];
+export type FollowupRequest = components['schemas']['FollowupRequest'];
+export type FollowupView = components['schemas']['FollowupView'];
+export type History = components['schemas']['History'];
+export type LoginRequest = components['schemas']['LoginRequest'];
+export type MediaAttachmentView = components['schemas']['MediaAttachmentView'];
+export type MediaFile = components['schemas']['MediaFile'];
+export type MediaMessageCreateRequest = components['schemas']['MediaMessageCreateRequest'];
+export type MediaType = components['schemas']['MediaType'];
+export type MessageCreateRequest = components['schemas']['MessageCreateRequest'];
+export type MessageKind = components['schemas']['MessageKind'];
+export type MessageResponse = components['schemas']['MessageResponse'];
+export type MessageView = components['schemas']['MessageView'];
 export type Money = components['schemas']['Money'];
+export type NoticeView = components['schemas']['NoticeView'];
+export type OtpCodeRequest = components['schemas']['OtpCodeRequest'];
+export type OtpCodeSent = components['schemas']['OtpCodeSent'];
+export type OtpPurpose = components['schemas']['OtpPurpose'];
+export type OtpVerifyRequest = components['schemas']['OtpVerifyRequest'];
+export type PasswordResetRequest = components['schemas']['PasswordResetRequest'];
 export type PaymentMethod = components['schemas']['PaymentMethod'];
 export type PaymentSummary = components['schemas']['PaymentSummary'];
+export type Person = components['schemas']['Person'];
+export type PetType = components['schemas']['PetType'];
+export type ReadRequest = components['schemas']['ReadRequest'];
+export type Reason = components['schemas']['Reason'];
+export type RegisterRequest = components['schemas']['RegisterRequest'];
+export type RejectionRequest = components['schemas']['RejectionRequest'];
+export type ReportPage = components['schemas']['ReportPage'];
+export type ReportRequest = components['schemas']['ReportRequest'];
+export type ReportView = components['schemas']['ReportView'];
+export type Resolution = components['schemas']['Resolution'];
+export type ResolveRequest = components['schemas']['ResolveRequest'];
+export type ReviewRequest = components['schemas']['ReviewRequest'];
+export type ReviewView = components['schemas']['ReviewView'];
+export type RevisionRequest = components['schemas']['RevisionRequest'];
+export type Role = components['schemas']['Role'];
+export type SitterProfileRequest = components['schemas']['SitterProfileRequest'];
+export type SitterProfileView = components['schemas']['SitterProfileView'];
+export type Status = components['schemas']['Status'];
+export type Summary = components['schemas']['Summary'];
+export type TestEmailResult = components['schemas']['TestEmailResult'];
 export type TransactionKind = components['schemas']['TransactionKind'];
 export type TransactionStatus = components['schemas']['TransactionStatus'];
 export type TransactionView = components['schemas']['TransactionView'];
 export type UnavailableDateRequest = components['schemas']['UnavailableDateRequest'];
+export type UpdateProfileRequest = components['schemas']['UpdateProfileRequest'];
 export type VerificationAction = components['schemas']['VerificationAction'];
 export type VerificationApplicationView = components['schemas']['VerificationApplicationView'];
 export type VerificationStatus = components['schemas']['VerificationStatus'];
 export type $defs = Record<string, never>;
 export interface operations {
+    read: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    account: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountView"];
+                };
+            };
+        };
+    };
+    accounts: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Person"][];
+                };
+            };
+        };
+    };
+    history: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["History"];
+                };
+            };
+        };
+    };
+    emailStatus: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailSetup"];
+                };
+            };
+        };
+    };
+    testEmail: {
+        parameters: {
+            query?: {
+                note?: string;
+            };
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TestEmailResult"];
+                };
+            };
+        };
+    };
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthToken"];
+                };
+            };
+        };
+    };
+    currentUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthUser"];
+                };
+            };
+        };
+    };
+    updateCurrentUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthUser"];
+                };
+            };
+        };
+    };
+    requestOtpCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OtpCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OtpCodeSent"];
+                };
+            };
+        };
+    };
+    verifyOtpCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OtpVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CodeTicket"];
+                };
+            };
+        };
+    };
+    requestPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MessageResponse"];
+                };
+            };
+        };
+    };
+    confirmPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MessageResponse"];
+                };
+            };
+        };
+    };
+    resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthToken"];
+                };
+            };
+        };
+    };
+    authProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthProviders"];
+                };
+            };
+        };
+    };
+    register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthToken"];
+                };
+            };
+        };
+    };
+    refreshToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthToken"];
+                };
+            };
+        };
+    };
     listBookings: {
         parameters: {
             query?: never;
@@ -510,6 +1905,89 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BookingQuoteView"];
+                };
+            };
+        };
+    };
+    listBookingMessages: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later. */
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                bookingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MessageView"][];
+                };
+            };
+        };
+    };
+    sendBookingMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later. */
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                bookingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MessageView"];
+                };
+            };
+        };
+    };
+    sendBookingMediaMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later. */
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                bookingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaMessageCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MessageView"];
                 };
             };
         };
@@ -687,7 +2165,7 @@ export interface operations {
             };
         };
     };
-    markBookingReviewed: {
+    review: {
         parameters: {
             query?: never;
             header: {
@@ -699,6 +2177,34 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookingReview"];
+                };
+            };
+        };
+    };
+    submitBookingReview: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -807,6 +2313,283 @@ export interface operations {
             };
         };
     };
+    reports: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportView"][];
+                };
+            };
+        };
+    };
+    report: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportView"];
+                };
+            };
+        };
+    };
+    evidence: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    reportPage: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["Status"];
+                targetUserId?: string;
+                page?: number;
+                size?: number;
+            };
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportPage"];
+                };
+            };
+        };
+    };
+    followups: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FollowupPage"];
+                };
+            };
+        };
+    };
+    addFollowup: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowupRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FollowupView"];
+                };
+            };
+        };
+    };
+    resolve: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSitterProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later. */
+                "X-Pawfect-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SitterProfileView"];
+                };
+            };
+        };
+    };
+    saveSitterProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later. */
+                "X-Pawfect-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SitterProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SitterProfileView"];
+                };
+            };
+        };
+    };
+    getApplicantProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later. */
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                sitterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SitterProfileView"];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Summary"];
+                };
+            };
+        };
+    };
     listTransactions: {
         parameters: {
             query?: never;
@@ -832,7 +2615,9 @@ export interface operations {
     };
     listVerificationApplications: {
         parameters: {
-            query?: never;
+            query?: {
+                pending?: boolean;
+            };
             header: {
                 /** @description Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later. */
                 "X-Pawfect-Actor": string;
@@ -853,6 +2638,308 @@ export interface operations {
             };
         };
     };
+    submitVerificationDocuments: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Dev-only stand-in for sign-in, as ROLE:userId (e.g. SITTER:wing). Replaced by real authentication later. */
+                "X-Pawfect-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    governmentId: string;
+                    /** Format: binary */
+                    proofOfAddress: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationApplicationView"];
+                };
+            };
+        };
+    };
+    getVerificationApplication: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationApplicationView"];
+                };
+            };
+        };
+    };
+    approveVerification: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationApplicationView"];
+                };
+            };
+        };
+    };
+    startBackgroundCheck: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackgroundCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationApplicationView"];
+                };
+            };
+        };
+    };
+    recordProviderBackgroundCheckResult: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackgroundCheckResultRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationApplicationView"];
+                };
+            };
+        };
+    };
+    recordBackgroundCheckResult: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackgroundCheckResultRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationApplicationView"];
+                };
+            };
+        };
+    };
+    openVerificationDocument: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+                kind: components["schemas"]["DocumentKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    rejectVerification: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationApplicationView"];
+                };
+            };
+        };
+    };
+    requestVerificationRevision: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationApplicationView"];
+                };
+            };
+        };
+    };
+    resubmitVerificationDocuments: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    governmentId?: string;
+                    /** Format: binary */
+                    proofOfAddress?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationApplicationView"];
+                };
+            };
+        };
+    };
+    startVerificationReview: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Pawfect-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationApplicationView"];
+                };
+            };
+        };
+    };
 }
 type FlattenedDeepRequired<T> = {
     [K in keyof T]-?: FlattenedDeepRequired<T[K] extends unknown[] | undefined | null ? Extract<T[K], unknown[]>[number] : T[K]>;
@@ -868,10 +2955,19 @@ export const bookingActionValues: ReadonlyArray<FlattenedDeepRequired<components
 export const bookingStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BookingStatus"]> = ["PENDING", "CONFIRMED", "IN_PROGRESS", "COMPLETED", "DECLINED", "EXPIRED", "CANCELLED"];
 export const cancellationReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CancellationReason"]> = ["OWNER_WITHDREW", "OWNER_CANCELLED", "SITTER_CANCELLED", "PAYMENT_NOT_COMPLETED"];
 export const declineReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["DeclineReason"]> = ["SITTER_DECLINED", "DATES_UNAVAILABLE"];
+export const documentKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["DocumentKind"]> = ["GOVERNMENT_ID", "PROOF_OF_ADDRESS"];
 export const failureReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FailureReason"]> = ["INSUFFICIENT_FUNDS", "CARD_DECLINED", "PROVIDER_UNAVAILABLE"];
+export const mediaTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MediaType"]> = ["PHOTO", "VIDEO"];
+export const messageKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MessageKind"]> = ["TEXT", "PHOTO", "VIDEO", "SYSTEM"];
 export const moneyCurrencyValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Money"]["currency"]> = ["HKD"];
+export const otpPurposeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OtpPurpose"]> = ["REGISTER", "RESET_PASSWORD"];
 export const paymentMethodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PaymentMethod"]> = ["CARD", "WECHAT_PAY"];
 export const paymentSummaryValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PaymentSummary"]> = ["NOT_DUE", "UNPAID", "PROCESSING", "PAYMENT_FAILED", "PAID", "REFUND_PROCESSING", "REFUND_FAILED", "REFUNDED"];
+export const petTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PetType"]> = ["DOG", "CAT", "BIRD", "SMALL_ANIMAL"];
+export const reasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Reason"]> = ["SERVICE_DISPUTE", "SAFETY_VIOLATION", "CONTENT_VIOLATION"];
+export const resolutionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Resolution"]> = ["DISMISS", "REMOVE_REVIEW", "WARN", "SUSPEND"];
+export const roleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Role"]> = ["OWNER", "SITTER", "ADMIN"];
+export const statusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Status"]> = ["PENDING", "RESOLVED"];
 export const transactionKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TransactionKind"]> = ["BOOKING_CHARGE", "REFUND", "SITTER_PAYOUT"];
 export const transactionStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TransactionStatus"]> = ["PENDING", "PROCESSING", "SUCCEEDED", "FAILED"];
 export const verificationActionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["VerificationAction"]> = ["START_REVIEW", "START_BACKGROUND_CHECK", "RECORD_BACKGROUND_CHECK_RESULT", "REQUEST_REVISION", "APPROVE", "REJECT", "RESUBMIT"];

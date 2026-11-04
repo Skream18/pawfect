@@ -1,5 +1,9 @@
+import { PAWFECT_THREAD, noticeConversation, noticeMessages, markNoticesRead, REVIEW_THREAD_PREFIX, withReviewConversations, reviewMessages } from '../messages/pawfectInbox'
+import { loadAccountStatus } from './accountStatus'
+import { changed } from './http/httpApi'
+import type { Summary } from './schema'
 import type { Actor } from './errors'
-import { httpApi } from './http/httpApi'
+import { httpApi, send } from './http/httpApi'
 import { mockApi, mockClock } from './mock/mockApi'
 import type {
   ApplicationActionInput,
@@ -105,7 +109,66 @@ export interface MediaMessageInput {
  * Bookings, the sitter's calendar, transactions, sitter profiles and verification use the real backend.
  * Sitter search and direct messages stay on the mock.
  */
-export const api: PawfectApi = { ...mockApi, ...httpApi }
+async function liveSitter(actor: Actor, id: string) {
+  const profile = await mockApi.getSitter(actor, id)
+  const summary = await send<Summary>(`/api/sitters/${encodeURIComponent(id)}/reviews`, actor)
+  return { ...profile, ...summary, averageRating: summary.averageRating ?? undefined }
+}
+export const api: PawfectApi = {
+  ...mockApi, ...httpApi,
+  async listConversations(actor) {
+    const [threads, account] = await Promise.all([mockApi.listConversations(actor), loadAccountStatus(actor)])
+    const updates = noticeConversation(actor, account.notices)
+    return [...withReviewConversations(actor,account.suspended ? [] : threads,account.notices), ...(updates ? [updates] : [])].sort((a,b) => b.updatedAt.localeCompare(a.updatedAt))
+  },
+  async getConversation(actor, id) {
+    const account=await loadAccountStatus(actor)
+    if (id.startsWith(REVIEW_THREAD_PREFIX)) {
+      const thread=withReviewConversations(actor,[],account.notices).find(c => c.id===id)
+      if (!thread) throw new Error('Review conversation not available.')
+      return thread
+    }
+    if (id !== PAWFECT_THREAD) {
+      if (account.suspended) throw new Error('Your account is suspended. Read Pawfect messages for details.')
+      return mockApi.getConversation(actor,id)
+    }
+    const conversation = noticeConversation(actor, account.notices)
+    if (!conversation) throw new Error('No Pawfect updates yet.')
+    return conversation
+  },
+  async listDirectMessages(actor, id) {
+    const account=await loadAccountStatus(actor)
+    if (id===PAWFECT_THREAD) return noticeMessages(account.notices)
+    const thread=await api.getConversation(actor,id)
+    const chat=id.startsWith(REVIEW_THREAD_PREFIX) ? [] : await mockApi.listDirectMessages(actor,id)
+    return [...chat,...reviewMessages(actor,thread.ownerId,id,account.notices,thread.sitterId)].sort((a,b) => a.sentAt.localeCompare(b.sentAt))
+  },
+  async markConversationRead(actor, id) {
+    const account=await loadAccountStatus(actor)
+    if (id===PAWFECT_THREAD) {
+      if (await markNoticesRead(actor,account.notices.filter(n => !n.reviewId))) changed()
+      return
+    }
+    const thread=await api.getConversation(actor,id)
+    if (!id.startsWith(REVIEW_THREAD_PREFIX)) await mockApi.markConversationRead(actor,id)
+    if (await markNoticesRead(actor,account.notices.filter(n => n.reviewId && n.senderUserId===thread.ownerId && n.userId===thread.sitterId))) changed()
+  },
+  async sendDirectMessage(actor, id, text) {
+    if (id === PAWFECT_THREAD || id.startsWith(REVIEW_THREAD_PREFIX)) throw new Error('Pawfect notifications are read-only.')
+    if ((await loadAccountStatus(actor)).suspended) throw new Error('Your account is suspended.')
+    return mockApi.sendDirectMessage(actor, id, text)
+  },
+  async getSitter(actor, id) {
+    const sitter = await liveSitter(actor, id)
+    if (sitter.suspended) throw new Error('This sitter is currently unavailable.')
+    return sitter
+  },
+  async listSitters(actor, search) {
+    const matches = await mockApi.listSitters(actor, search)
+    const profiles = await Promise.all(matches.map(sitter => liveSitter(actor, sitter.id)))
+    return profiles.filter(sitter => !sitter.suspended).sort((a,b) => Math.round(a.distanceKm ?? 0) - Math.round(b.distanceKm ?? 0) || (b.averageRating ?? 0) - (a.averageRating ?? 0))
+  },
+}
 
 export { demoClock } from './http/httpApi'
 

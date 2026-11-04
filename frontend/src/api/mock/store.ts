@@ -25,10 +25,11 @@ const listeners = new Set<() => void>()
 export const getDb = () => db
 export const now = () => Date.now() + db.clockOffsetMs
 
-export function save() {
+export function save(options: { requirePersistence?: boolean } = {}) {
   try {
     localStorage.setItem(KEY, JSON.stringify(db))
   } catch {
+    if (options.requirePersistence) throw new Error('Browser storage is full or unavailable. Your report was not submitted. Try fewer or smaller attachments.');
     // Persisting is a convenience; the demo still works in memory.
   }
   listeners.forEach((listener) => listener())

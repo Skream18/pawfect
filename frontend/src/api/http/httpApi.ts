@@ -1,9 +1,9 @@
 import type { BookingActionInput, BookingRequest, PawfectApi } from '../client'
 import { ApiError, type Actor } from '../errors'
 import { addPhotoUpdate, demo } from '../mock/mockApi'
-import { firstName, getDb, now, save, subscribe as mockSubscribe, systemMessage } from '../mock/store'
-import { iso } from '../mock/time'
-import type { ApplicationActionInput, BookingQuote, Message, Review, SitterProfileDraft, VerificationUpload } from '../provisional'
+import { firstName, getDb, save, subscribe as mockSubscribe, systemMessage } from '../mock/store'
+import type { ApplicationActionInput, BookingQuote, Message, SitterProfileDraft, VerificationUpload } from '../provisional'
+import type { BookingReview } from '../schema'
 import type { BookingAction, BookingView, DocumentKind, TransactionView, VerificationAction, VerificationApplicationView } from '../types'
 import { shortDate } from '../../lib/format'
 
@@ -29,7 +29,7 @@ const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastCh
 
 const emit = () => listeners.forEach((listener) => listener())
 
-function changed() {
+export function changed() {
   emit()
   channel?.postMessage('changed')
 }
@@ -96,7 +96,7 @@ class ProblemError extends ApiError {
   }
 }
 
-async function send<T>(path: string, actor?: Actor, init: RequestInit = {}): Promise<T> {
+export async function send<T>(path: string, actor?: Actor, init: RequestInit = {}): Promise<T> {
   let response: Response
   const form = typeof FormData !== 'undefined' && init.body instanceof FormData
   try {
@@ -273,7 +273,7 @@ export const httpApi: Pick<
   },
 
   async bookingAction(actor, id, action, input: BookingActionInput = {}) {
-    if (action === 'LEAVE_REVIEW' && !(input.rating && input.rating >= 1 && input.rating <= 5)) {
+    if (action === 'LEAVE_REVIEW' && !(Number.isInteger(input.rating) && input.rating! >= 1 && input.rating! <= 5)) {
       throw new ApiError(400, 'Choose a rating from 1 to 5 stars.')
     }
     const path = ACTION_PATHS[action]
@@ -288,28 +288,17 @@ export const httpApi: Pick<
 
     const booking = await send<BookingView>(`/api/bookings/${encodeURIComponent(id)}/${path}`, actor, {
       method: 'POST',
-      body: action === 'PAY' ? JSON.stringify({ method: input.method }) : undefined,
+      body: action === 'PAY' ? JSON.stringify({ method: input.method }) : action === 'LEAVE_REVIEW' ? JSON.stringify({ rating: input.rating, comment: input.comment }) : undefined,
     })
-    if (action === 'LEAVE_REVIEW') {
-      const review: Review = {
-        id: `rv-${now().toString(36)}`,
-        bookingId: id,
-        sitterId: booking.sitterId,
-        ownerName: firstName(actor.userId),
-        rating: input.rating!,
-        comment: input.comment?.trim() || undefined,
-        createdAt: iso(now()),
-      }
-      getDb().reviews.push(review)
-    }
     announce(booking, actor, action)
     save()
     changed()
     return booking
   },
 
-  async getBookingReview(_actor, bookingId) {
-    return getDb().reviews.find((r) => r.bookingId === bookingId) ?? null
+  async getBookingReview(actor, bookingId) {
+    const result = await send<BookingReview>(`/api/bookings/${encodeURIComponent(bookingId)}/review`, actor)
+    return result.review ?? null
   },
 
   async listMessages(actor, bookingId) {

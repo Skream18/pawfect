@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from 'react'
 
-type Variant = 'primary' | 'quiet' | 'inverse'
+type Variant = 'primary' | 'quiet' | 'inverse' | 'brand'
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }
 

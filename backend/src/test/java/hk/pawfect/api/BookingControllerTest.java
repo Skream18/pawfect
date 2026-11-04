@@ -44,6 +44,9 @@ class BookingControllerTest {
     @Autowired
     private DemoClock clock;
 
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate directoryFixtures;
+
     private final ObjectMapper json = new ObjectMapper().registerModule(new JavaTimeModule());
 
     @AfterEach
@@ -72,7 +75,7 @@ class BookingControllerTest {
                 .andExpect(jsonPath("$.transactions[1].kind").value("SITTER_PAYOUT"))
                 .andExpect(jsonPath("$.transactions[1].status").value("SUCCEEDED"));
 
-        mvc.perform(post("/api/bookings/{id}/review", id).header(ActorResolver.HEADER, OWNER))
+        mvc.perform(post("/api/bookings/{id}/review", id).header(ActorResolver.HEADER, OWNER).contentType(MediaType.APPLICATION_JSON).content("{\"rating\":5}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.allowedActions", hasSize(0)));
     }
@@ -184,6 +187,8 @@ class BookingControllerTest {
 
     private String requestBooking(String sitter, LocalDate start, LocalDate end) throws Exception {
         String sitterId = sitter.startsWith("SITTER:") ? sitter.substring("SITTER:".length()) : sitter;
+        directoryFixtures.update("insert into pf_directory_accounts(id,name,role) select 'mei','Mei Lam','OWNER' where not exists (select 1 from pf_directory_accounts where id='mei')");
+        directoryFixtures.update("insert into pf_directory_accounts(id,name,role) select ?,?,'SITTER' where not exists (select 1 from pf_directory_accounts where id=?)",sitterId,sitterId,sitterId);
         String body = json.writeValueAsString(new BookingCreateRequest(sitterId, "Bao", start, end, RATE));
         String response = mvc.perform(post("/api/bookings")
                         .header(ActorResolver.HEADER, OWNER)

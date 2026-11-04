@@ -1,3 +1,4 @@
+import { ReportButton } from '../../moderation/ReportButton'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../../api/client'
 import { petTypeLabel } from '../../api/labels'
@@ -33,7 +34,7 @@ export default function SitterProfilePage() {
   const first = sitter.name.split(' ')[0]
   const district = DISTRICTS.find((d) => d.id === sitter.districtId)?.name
   const ratingsShown = sitter.averageRating !== undefined
-  const reviews = ratingsShown ? sitter.reviews : sitter.reviews.filter((r) => r.comment)
+  const reviews = sitter.reviews
 
   return (
     <>
@@ -56,6 +57,7 @@ export default function SitterProfilePage() {
             </div>
           </div>
 
+          <ReportButton actor={actor} userId={sitter.id} />
           <section className="stack" style={{ gap: 'var(--s-3)' }} aria-labelledby="about">
             <h2 id="about" className="section-title">
               About {first}
@@ -83,11 +85,9 @@ export default function SitterProfilePage() {
                 Reviews
               </h2>
               {ratingsShown ? (
-                <p className="t-body">
-                  <span className="t-h2" style={{ fontFamily: 'var(--font-display)' }}>
-                    {sitter.averageRating!.toFixed(1)}
-                  </span>{' '}
-                  <span className="text-stone">average from {sitter.reviewCount} reviews</span>
+                <p className="t-body" style={{display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap'}}>
+                  <Stars rating={sitter.averageRating!} />
+                  <span>{sitter.averageRating!.toFixed(1)} rating from {sitter.reviewCount} reviews</span>
                 </p>
               ) : (
                 <p className="t-body text-stone">
@@ -99,12 +99,13 @@ export default function SitterProfilePage() {
             {reviews.length > 0 && (
               <ul className="list">
                 {reviews.map((r) => (
-                  <li key={r.id} className="stack" style={{ gap: 'var(--s-2)', paddingBlock: 'var(--s-4)' }}>
-                    {ratingsShown && <Stars rating={r.rating} />}
+                  <li key={r.id} className="stack sitter-review-row" style={{ gap: 'var(--s-2)', paddingBlock: 'var(--s-4)' }}>
+                    <div className="review-rating-row"><Stars rating={r.rating} /></div>
                     {r.comment && <p className="t-body">{r.comment}</p>}
                     <p className="t-small text-stone">
                       {r.ownerName}, {shortDate(r.createdAt.slice(0, 10))}
                     </p>
+                    <ReportButton actor={actor} reviewId={r.id} iconOnly />
                   </li>
                 ))}
               </ul>

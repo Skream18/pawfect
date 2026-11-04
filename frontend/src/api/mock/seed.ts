@@ -35,7 +35,10 @@ export interface ConversationRecord {
   readAt: Record<string, string>
 }
 
+import type { ModerationState } from '../../moderation/types'
+
 export interface Db {
+  moderation?: ModerationState
   version: number
   clockOffsetMs: number
   paymentOutcome: 'SUCCEED' | 'INSUFFICIENT_FUNDS'
@@ -57,6 +60,9 @@ const PEOPLE: Person[] = [
   { id: 'mei', name: 'Mei Lam' },
   { id: 'kit', name: 'Kit Wong' },
   { id: 'ada', name: 'Ada Cheung' },
+  { id: 'revan', name: 'Revan' },
+  { id: 'lin', name: 'Lin' },
+  { id: 'shahmeer', name: 'Shahmeer' },
   { id: 'wing', name: 'Wing Chan' },
   { id: 'daniel', name: 'Daniel Ho' },
   { id: 'omar', name: 'Omar Siddiqui' },

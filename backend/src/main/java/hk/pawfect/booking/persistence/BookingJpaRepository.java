@@ -11,6 +11,12 @@ import java.util.Optional;
 // Every query fetches the transactions in the same round trip. The database is remote, so one query per
 // booking (Hibernate's default for a collection) made a list of seven bookings take seconds.
 public interface BookingJpaRepository extends JpaRepository<BookingEntity, String> {
+    @Query("select count(b)>0 from BookingEntity b where (b.ownerId=:first and b.sitterId=:second) or (b.ownerId=:second and b.sitterId=:first)")
+    boolean sharesBooking(String first,String second);
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from BookingEntity b where b.id = :id")
+    Optional<BookingEntity> lockReviewBooking(String id);
+
 
     @Query("select distinct b from BookingEntity b left join fetch b.transactions where b.id = :id")
     Optional<BookingEntity> findWithTransactions(String id);

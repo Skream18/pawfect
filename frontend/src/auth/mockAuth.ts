@@ -63,7 +63,17 @@ function load(): AuthDb {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as AuthDb
-      if (parsed.version === 1) return parsed
+      if (parsed.version === 1) {
+        // Add newly introduced test accounts without resetting existing users or sessions.
+        for (const { note: _note, ...persona } of PERSONAS) {
+          const existing = parsed.accounts.find(account => account.userId === persona.userId)
+          if (existing?.demo) Object.assign(existing, persona)
+          else if (!existing && !parsed.accounts.some(account => account.email === persona.email)) {
+            parsed.accounts.push({ ...persona, salt: '', hash: '', demo: true })
+          }
+        }
+        return parsed
+      }
     }
   } catch {
     // Storage blocked or corrupt: start from the seed.

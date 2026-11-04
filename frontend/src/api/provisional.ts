@@ -47,6 +47,8 @@ export interface Person {
 }
 
 export interface Review {
+  /** Moderated reviews stay linked to the booking and cannot be resubmitted. */
+  removedAt?: string
   id: string
   bookingId: string
   sitterId: string
@@ -117,6 +119,8 @@ export interface ConversationView {
 }
 
 export interface DirectMessage {
+  automaticReview?: boolean
+  readAt?: string
   id: string
   conversationId: string
   fromUserId: string

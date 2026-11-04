@@ -20,6 +20,7 @@ import { longDate, money, moment, nightsLabel, relative } from '../lib/format'
 import { BookingTimeline } from './BookingTimeline'
 import { DemoPanel } from './DemoPanel'
 import { ReviewSection } from './ReviewSection'
+import { ReportButton } from '../moderation/ReportButton'
 
 const PRIMARY: BookingAction[] = ['ACCEPT', 'PAY', 'CHECK_IN', 'CHECK_OUT']
 
@@ -316,6 +317,7 @@ export function BookingDetail({ id, actor, backTo, payTo }: Props) {
           <StatusNote b={b} isOwner={isOwner} owner={owner} sitter={sitter} />
           <Actions b={b} actor={actor} owner={owner} sitter={sitter} payTo={payTo} />
           <ReviewSection booking={b} actor={actor} sitterName={sitter} />
+          <ReportButton actor={actor} userId={isOwner ? b.sitterId : b.ownerId} />
           <Payments b={b} actor={actor} />
           <DemoPanel booking={b} actor={actor} otherName={otherName} />
         </div>

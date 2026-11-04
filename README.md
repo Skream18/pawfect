@@ -241,3 +241,11 @@ The booking and verification rules live **only in Java**. The front end shows wh
 - **The demo clock is per backend.** "Skip" moves your browser's clock and your own backend's clock together. Bookings live in the shared database, so skipping can expire or complete bookings your teammates also see.
 - **Search doesn't know about blocked days yet.** Sitter search runs on the mock, so a sitter can appear for dates they've blocked. The request page then tells the owner they aren't available.
 - **Photos.** The sample photos are low resolution, and some need their licences checked before launch. `Samples/pic 4.jpg` carries a stock watermark, so it's excluded from the site.
+
+## Review and reporting implementation status
+
+Bookings, calendar actions, payments, and review eligibility use the Java backend. The added frontend-only booking mode has been removed.
+
+Review and reporting screens, evidence attachment validation, and admin account-history components are retained for backend integration. Reporting and account-history screens remain unavailable until their backend endpoints are implemented. Their browser adapters are retained as test fixtures, not enabled as an application mode. The existing project mocks for other features remain in place.
+
+Run `npm run test:moderation` in frontend/ to check the review and reporting fixtures while backend integration is underway.
