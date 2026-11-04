@@ -141,7 +141,32 @@
 						<configuration>
 							<includes>
 								<include>hk/pawfect/auth/**</include>
+								<include>hk/pawfect/booking/**</include>
 							</includes>
+						</configuration>
+					</execution>
+					<execution>
+						<!-- Fails `mvnw verify` if booking coverage drops below 85% (course requirement). -->
+						<id>check-booking</id>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<includes>
+								<include>hk/pawfect/booking/**</include>
+							</includes>
+							<rules>
+								<rule>
+									<element>BUNDLE</element>
+									<limits>
+										<limit>
+											<counter>INSTRUCTION</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>0.85</minimum>
+										</limit>
+									</limits>
+								</rule>
+							</rules>
 						</configuration>
 					</execution>
 				</executions>
