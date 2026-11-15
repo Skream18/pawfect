@@ -198,10 +198,101 @@ class VerificationApplicationTest {
     }
 
     @Test
+    void everyInvalidFirstSubmissionShapeIsRejected() {
+        assertThatThrownBy(() -> VerificationApplication.submit("va-1", "ivy", null, NOW))
+                .hasMessage(VerificationApplication.BOTH_DOCUMENTS);
+        assertThatThrownBy(() -> VerificationApplication.submit("va-1", "ivy", List.of(
+                VerificationDocument.of(DocumentKind.GOVERNMENT_ID, "a.pdf", "application/pdf", new byte[] {1}),
+                VerificationDocument.of(DocumentKind.GOVERNMENT_ID, "b.pdf", "application/pdf", new byte[] {1})), NOW))
+                .hasMessage(VerificationApplication.BOTH_DOCUMENTS);
+        assertThatThrownBy(() -> VerificationApplication.submit("va-1", "ivy", List.of(
+                VerificationDocument.of(DocumentKind.PROOF_OF_ADDRESS, "a.pdf", "application/pdf", new byte[] {1}),
+                VerificationDocument.of(DocumentKind.PROOF_OF_ADDRESS, "b.pdf", "application/pdf", new byte[] {1})), NOW))
+                .hasMessage(VerificationApplication.BOTH_DOCUMENTS);
+        assertThatThrownBy(() -> VerificationApplication.submit("va-1", "ivy",
+                java.util.Arrays.asList(null, VerificationDocument.of(DocumentKind.PROOF_OF_ADDRESS, "b.pdf",
+                        "application/pdf", new byte[] {1})), NOW))
+                .hasMessage(VerificationApplication.BOTH_DOCUMENTS);
+    }
+
+    @Test
     void aTextFileIsRejected() {
         assertThatThrownBy(() -> VerificationDocument.of(DocumentKind.GOVERNMENT_ID, "notes.txt", "text/plain",
                 "hello".getBytes()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage(VerificationDocument.BAD_TYPE);
+    }
+
+    @Test
+    void duplicateReplacementKindsAreRejected() {
+        assertThatThrownBy(() -> revisionRequested().resubmit(IVY, List.of(
+                VerificationDocument.of(DocumentKind.PROOF_OF_ADDRESS, "a.pdf", "application/pdf", new byte[] {1}),
+                VerificationDocument.of(DocumentKind.PROOF_OF_ADDRESS, "b.pdf", "application/pdf", new byte[] {2})), NOW))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Send each document kind once");
+        assertThatThrownBy(() -> revisionRequested().resubmit(IVY,
+                java.util.Arrays.asList((VerificationDocument) null), NOW))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Send each document kind once");
+    }
+
+    @Test
+    void providerResultRejectsAnUnknownCheck() {
+        assertThatThrownBy(() -> withCheck(BackgroundCheckMethod.PROVIDER)
+                .recordProviderResult("missing", true, NOW))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("No provider check missing");
+    }
+
+    @Test
+    void completedBackgroundChecksCannotBeRecordedTwice() {
+        VerificationApplication application = withCheck(BackgroundCheckMethod.PROVIDER);
+        String checkId = application.latestBackgroundCheck().orElseThrow().id();
+        application.recordProviderResult(checkId, true, NOW);
+
+        assertThatThrownBy(() -> application.recordProviderResult(
+                checkId, false, NOW)).isInstanceOf(IllegalTransitionException.class);
+        VerificationApplication another = withCheck(BackgroundCheckMethod.PROVIDER);
+        String anotherCheckId = another.latestBackgroundCheck().orElseThrow().id();
+        another.recordProviderResult(anotherCheckId, true, NOW);
+        assertThatThrownBy(() -> another.recordProviderResult(
+                anotherCheckId, true, NOW)).isInstanceOf(IllegalTransitionException.class);
+    }
+
+    @Test
+    void reconstitutedApplicationsExposeStoredValues() {
+        VerificationApplication application = VerificationApplication.reconstitute("va-2", "ivy",
+                VerificationStatus.REJECTED, both("id.pdf", "address.pdf"), List.of(
+                        BackgroundCheck.reconstitute("check-1", BackgroundCheckMethod.PROVIDER,
+                                BackgroundCheckStatus.FAILED, NOW, NOW)),
+                NOW, "sam", "note", LocalDate.of(2026, 11, 8), "reason",
+                LocalDate.of(2027, 1, 1), NOW);
+
+        assertThat(application.id()).isEqualTo("va-2");
+        assertThat(application.sitterId()).isEqualTo("ivy");
+        assertThat(application.status()).isEqualTo(VerificationStatus.REJECTED);
+        assertThat(application.claimedBy()).isEqualTo("sam");
+        assertThat(application.revisionNote()).isEqualTo("note");
+        assertThat(application.revisionDeadline()).isEqualTo(LocalDate.of(2026, 11, 8));
+        assertThat(application.rejectionReason()).isEqualTo("reason");
+        assertThat(application.reapplyAfter()).isEqualTo(LocalDate.of(2027, 1, 1));
+        assertThat(application.decidedAt()).isEqualTo(NOW);
+        assertThat(application.latestBackgroundCheck().orElseThrow().status()).isEqualTo(BackgroundCheckStatus.FAILED);
+    }
+
+    @Test
+    void aNewApplicationHasNoLatestBackgroundCheck() {
+        assertThat(submitted().latestBackgroundCheck()).isEmpty();
+    }
+
+    @Test
+    void situationIdentifiesPartiesAndTheClaimingAdmin() {
+        VerificationApplication application = underReview();
+
+        assertThat(new VerificationSituation(application, IVY, NOW).actorIsParty()).isTrue();
+        assertThat(new VerificationSituation(application, OWNER, NOW).actorIsParty()).isFalse();
+        assertThat(new VerificationSituation(application, SAM, NOW).actorIsParty()).isTrue();
+        assertThat(new VerificationSituation(application, SAM, NOW).actorIsClaimingAdmin()).isTrue();
+        assertThat(new VerificationSituation(application, LEE, NOW).actorIsClaimingAdmin()).isFalse();
     }
 }
