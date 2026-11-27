@@ -127,6 +127,56 @@ class VerificationServiceTest {
     }
 
     @Test
+    void documentNamesAndMediaTypesAreNormalizedAndContentIsDefensive() {
+        VerificationDocument document = VerificationDocument.of(DocumentKind.GOVERNMENT_ID, "  ID.JPG  ",
+                "IMAGE/JPG; charset=binary", new byte[] {1, 2});
+        byte[] content = document.content();
+        content[0] = 9;
+
+        assertThat(document.fileName()).isEqualTo("ID.JPG");
+        assertThat(document.mediaType()).isEqualTo("image/jpeg");
+        assertThat(document.content()).containsExactly(1, 2);
+        assertThat(document.sizeBytes()).isEqualTo(2);
+        assertThat(document).isEqualTo(document);
+        assertThat(document).isEqualTo(VerificationDocument.of(DocumentKind.GOVERNMENT_ID, "ID.JPG",
+                "image/jpeg", new byte[] {1, 2}));
+        assertThat(document.hashCode()).isEqualTo(VerificationDocument.of(DocumentKind.GOVERNMENT_ID, "ID.JPG",
+                "image/jpeg", new byte[] {1, 2}).hashCode());
+        assertThat(document).isNotEqualTo(VerificationDocument.of(DocumentKind.PROOF_OF_ADDRESS, "ID.JPG",
+                "image/jpeg", new byte[] {1, 2}));
+        assertThat(document).isNotEqualTo(VerificationDocument.of(DocumentKind.GOVERNMENT_ID, "other.JPG",
+                "image/jpeg", new byte[] {1, 2}));
+        assertThat(document).isNotEqualTo(VerificationDocument.of(DocumentKind.GOVERNMENT_ID, "ID.JPG",
+                "image/png", new byte[] {1, 2}));
+        assertThat(document).isNotEqualTo(VerificationDocument.of(DocumentKind.GOVERNMENT_ID, "ID.JPG",
+                "image/jpeg", new byte[] {2, 1}));
+    }
+
+    @Test
+    void invalidDocumentMetadataIsRejected() {
+        assertThatThrownBy(() -> VerificationDocument.of(null, "id.pdf", "application/pdf", new byte[] {1}))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> VerificationDocument.of(DocumentKind.GOVERNMENT_ID, " ", "application/pdf",
+                new byte[] {1})).hasMessage(VerificationDocument.NEEDS_NAME);
+        assertThatThrownBy(() -> VerificationDocument.of(DocumentKind.GOVERNMENT_ID, "id.bin", null, new byte[] {1}))
+                .hasMessage(VerificationDocument.BAD_TYPE);
+        assertThatThrownBy(() -> VerificationDocument.of(DocumentKind.GOVERNMENT_ID, "id.pdf", "application/pdf",
+                null)).hasMessage(VerificationDocument.EMPTY);
+    }
+
+    @Test
+    void supportedDocumentTypesCanComeFromContentTypeOrExtension() {
+        assertThat(VerificationDocument.of(DocumentKind.GOVERNMENT_ID, "id.bin", "application/pdf", new byte[] {1})
+                .mediaType()).isEqualTo("application/pdf");
+        assertThat(VerificationDocument.of(DocumentKind.GOVERNMENT_ID, "id.png", null, new byte[] {1})
+                .mediaType()).isEqualTo("image/png");
+        assertThat(VerificationDocument.of(DocumentKind.GOVERNMENT_ID, "id.jpeg", "image/jpeg; charset=utf-8",
+                new byte[] {1}).mediaType()).isEqualTo("image/jpeg");
+        assertThat(VerificationDocument.of(DocumentKind.GOVERNMENT_ID, "id.pdf", " image/jpg ",
+                new byte[] {1}).mediaType()).isEqualTo("image/jpeg");
+    }
+
+    @Test
     void oneDocumentIsNotEnoughToSubmit() {
         ready("ivy");
 
@@ -177,6 +227,19 @@ class VerificationServiceTest {
         assertThatThrownBy(() -> service.startReview(SAM, "missing", NOW))
                 .isInstanceOf(VerificationNotFoundException.class)
                 .hasMessage("No verification application missing");
+    }
+
+    @Test
+    void anAdminCanReadAnApplicationButOtherActorsCannot() {
+        VerificationApplication submitted = submitReady();
+
+        assertThat(service.get(SAM, submitted.id())).isSameAs(submitted);
+        assertThatThrownBy(() -> service.get(MEI, submitted.id()))
+                .isInstanceOf(VerificationNotFoundException.class);
+        assertThat(service.document(IVY, submitted.id(), DocumentKind.GOVERNMENT_ID).fileName())
+                .isEqualTo("hkid.pdf");
+        assertThatThrownBy(() -> service.document(IVY, submitted.id(), null))
+                .isInstanceOf(VerificationNotFoundException.class);
     }
 
     @Test
@@ -258,6 +321,18 @@ class VerificationServiceTest {
 
         assertThatThrownBy(() -> service.recordBackgroundCheckResult(SAM, id, true, NOW))
                 .isInstanceOf(IllegalTransitionException.class);
+    }
+
+    @Test
+    void onlyAnAdminCanRecordAProviderResultAndItCanBeFailed() {
+        String id = service.startReview(SAM, submitReady().id(), NOW).id();
+        service.startBackgroundCheck(SAM, id, BackgroundCheckMethod.PROVIDER, NOW);
+
+        assertThatThrownBy(() -> service.recordProviderResult(IVY, id, true, NOW))
+                .isInstanceOf(ForbiddenException.class);
+        VerificationApplication result = service.recordProviderResult(SAM, id, false, NOW);
+
+        assertThat(result.latestBackgroundCheck().orElseThrow().status()).isEqualTo(BackgroundCheckStatus.FAILED);
     }
 
     @Test
