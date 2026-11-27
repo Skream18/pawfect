@@ -147,20 +147,6 @@
 						<goals>
 							<goal>report</goal>
 						</goals>
-						<configuration>
-							<includes>
-								<include>hk/pawfect/auth/**</include>
-								<include>hk/pawfect/messaging/**</include>
-								<include>hk/pawfect/booking/**</include>
-								<include>hk/pawfect/review/**</include>
-								<include>hk/pawfect/verification/**</include>
-								<include>hk/pawfect/account/**</include>
-								<include>hk/pawfect/profile/**</include>
-								<include>hk/pawfect/api/Verification*</include>
-								<include>hk/pawfect/api/SitterProfile*</include>
-								<include>hk/pawfect/api/UploadedDocuments*</include>
-							</includes>
-						</configuration>
 					</execution>
 					<execution>
 						<!-- Fails `mvnw verify` if booking coverage drops below 85% (course requirement). -->
