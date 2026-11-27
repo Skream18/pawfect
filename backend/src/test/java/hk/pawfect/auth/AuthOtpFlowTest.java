@@ -3,6 +3,9 @@ package hk.pawfect.auth;
 import com.jayway.jsonpath.JsonPath;
 import hk.pawfect.auth.mail.EmailSender;
 import hk.pawfect.auth.mail.OtpEmail;
+import hk.pawfect.auth.user.UserAccount;
+import hk.pawfect.auth.user.UserAccountRepository;
+import hk.pawfect.shared.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,12 +18,14 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -42,6 +47,9 @@ class AuthOtpFlowTest {
 
     @Autowired
     private CapturingEmailSender inbox;
+
+    @Autowired
+    private UserAccountRepository accounts;
 
     @Test
     void signsUpWithACodeThenANameAndPassword() throws Exception {
@@ -271,6 +279,65 @@ class AuthOtpFlowTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.emailPassword").value(true))
                 .andExpect(jsonPath("$.google").value(false));
+    }
+
+    // ---- Black-box system tests of the remaining use case scenarios (HTTP only) -------------------------------------
+
+    @Test
+    void aSignedInUserChangesTheirName() throws Exception {
+        String token = tokenOf(signUp("OWNER"));
+
+        mvc.perform(patch("/api/auth/me").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Mei Chan\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Mei Chan"));
+
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Mei Chan"));
+    }
+
+    @Test
+    void aSignedInUserRefreshesTheirToken() throws Exception {
+        String email = signUp("SITTER");
+
+        String body = mvc.perform(post("/api/auth/token/refresh").header("Authorization", "Bearer " + tokenOf(email)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andReturn().getResponse().getContentAsString();
+        String refreshed = JsonPath.read(body, "$.accessToken");
+
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + refreshed))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.role").value("SITTER"));
+    }
+
+    @Test
+    void anAdminCreatedByPawfectChoosesAPasswordThenLogsIn() throws Exception {
+        // Precondition from AUTH.md: Pawfect creates the admin account directly in the database.
+        String email = newEmail();
+        accounts.saveAndFlush(new UserAccount("usr_admin_" + UUID.randomUUID().toString().replace("-", ""), email,
+                "Sam", Role.ADMIN, true, Instant.now()));
+
+        // From here on, only what the admin does through the API.
+        requestCode(email, "RESET_PASSWORD", null).andExpect(status().isAccepted());
+        String ticket = JsonPath.read(verify(email, "RESET_PASSWORD", inbox.codeFor(email))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.ticket");
+        resetPassword(ticket, "admin-password-1")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.role").value("ADMIN"));
+
+        login(email, "admin-password-1")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.role").value("ADMIN"));
+    }
+
+    /** Logs in with {@link #PASSWORD} and returns the access token. */
+    private String tokenOf(String email) throws Exception {
+        String body = login(email, PASSWORD).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return JsonPath.read(body, "$.accessToken");
     }
 
     /** Signs up a new account with {@link #PASSWORD} and returns its email. */

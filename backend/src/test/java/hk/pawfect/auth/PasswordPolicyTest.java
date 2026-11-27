@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Boundary values for the password rules: at least 8 characters, not only spaces, at most 72 bytes (BCrypt's limit). */
+/** White-box unit test of the password rules: at least 8 characters, not only spaces, at most 72 bytes (BCrypt's limit). */
 class PasswordPolicyTest {
 
     private final PasswordPolicy policy = new PasswordPolicy(AuthTestProperties.defaults());

@@ -1,5 +1,6 @@
 package hk.pawfect.auth;
 
+import hk.pawfect.auth.command.UserController;
 import hk.pawfect.auth.jwt.JwtTokenService;
 import hk.pawfect.auth.user.UserAccount;
 import hk.pawfect.auth.user.UserAccountService;
@@ -13,6 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -41,6 +43,9 @@ class EnforcedJwtModeTest {
 
     @Autowired
     private JwtTokenService tokens;
+
+    @Autowired
+    private UserController userController;
 
     @Test
     void theApiRefusesACallWithoutAToken() throws Exception {
@@ -89,5 +94,24 @@ class EnforcedJwtModeTest {
                         .header("Access-Control-Request-Method", "GET"))
                 .andExpect(status().isForbidden())
                 .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+
+    /**
+     * Integration of subsystems (authentication and booking), checking for omitted functionality: a sanctioned
+     * account's token must stop working everywhere, not only on /api/auth/me. If the authentication subsystem assumes
+     * the booking subsystem checks this and the booking subsystem assumes the opposite, no module does it.
+     */
+    @Test
+    void aSanctionedUsersTokenIsRefusedByTheBookingApi() throws Exception {
+        UserAccount owner = users.registerWithPassword("user-" + UUID.randomUUID() + "@example.com", Role.OWNER,
+                "Mei", "correct-horse-1");
+        String token = tokens.issue(owner).value();
+
+        userController.issueSanction(owner.getId(), "Upheld safety report");
+
+        mvc.perform(get("/api/bookings").header("Authorization", "Bearer " + token))
+                .andExpect(result -> assertThat(result.getResponse().getStatus())
+                        .as("status for a sanctioned account's token on /api/bookings")
+                        .isIn(401, 403));
     }
 }

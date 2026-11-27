@@ -9,6 +9,7 @@ import hk.pawfect.auth.oauth2.GoogleLoginFailureHandler;
 import hk.pawfect.auth.oauth2.GoogleLoginSuccessHandler;
 import hk.pawfect.auth.oauth2.SignedCookieAuthorizationRequestRepository;
 import hk.pawfect.auth.oauth2.StatelessAuthorizedClientRepository;
+import hk.pawfect.auth.user.UserAccountService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
@@ -61,7 +62,8 @@ public class SecurityConfig {
                                                    Invoker invoker,
                                                    UserController userController,
                                                    AuthKeys keys,
-                                                   AuthTime time) throws Exception {
+                                                   AuthTime time,
+                                                   UserAccountService users) throws Exception {
         AuthenticationEntryPoint entryPoint = ProblemJsonSecurityHandlers.authenticationEntryPoint();
         AccessDeniedHandler accessDenied = ProblemJsonSecurityHandlers.accessDeniedHandler();
 
@@ -91,7 +93,7 @@ public class SecurityConfig {
                     }
                     authorize.anyRequest().permitAll();
                 })
-                .addFilterBefore(new JwtActorBridgeFilter(properties.enforceJwt()), AuthorizationFilter.class);
+                .addFilterBefore(new JwtActorBridgeFilter(properties.enforceJwt(), users), AuthorizationFilter.class);
 
         ClientRegistrationRepository registrations = clientRegistrations.getIfAvailable();
         if (registrations != null) {
