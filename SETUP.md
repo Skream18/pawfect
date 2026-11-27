@@ -36,6 +36,10 @@ This starts both services in parallel — `[backend]` and `[frontend]` prefix ea
 
 Press **Ctrl+C** to stop both. This also tears down the backend container (`docker compose down`), so nothing is left running in the background.
 
+## Deploying
+
+To put the app online (Vercel + Render + Supabase) see [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Troubleshooting
 
 - **"Missing backend/.env"** — you skipped the Configure step above.
