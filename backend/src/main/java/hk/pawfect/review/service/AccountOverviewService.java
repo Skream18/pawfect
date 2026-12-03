@@ -15,8 +15,8 @@ import hk.pawfect.review.api.ReviewViews;
 
 import hk.pawfect.shared.*;import hk.pawfect.booking.BookingRepository;import org.springframework.stereotype.Service;import org.springframework.transaction.annotation.Transactional;import java.time.Clock;import java.util.*;import static hk.pawfect.review.api.ReviewViews.*;
 @Service public class AccountOverviewService {
- private final MessageRepository messages;private final EmailJobRepository jobs;private final MessageReadRepository reads;private final AccountStatus status;private final AccountDirectory directory;private final AccountRepository accounts;private final ReportRepository reports;private final Clock clock;
- public AccountOverviewService(MessageRepository messages,EmailJobRepository jobs,MessageReadRepository reads,AccountStatus status,AccountDirectory directory,AccountRepository accounts,ReportRepository reports,Clock clock){this.messages=messages;this.jobs=jobs;this.reads=reads;this.status=status;this.directory=directory;this.accounts=accounts;this.reports=reports;this.clock=clock;}
+ private final MessageRepository messages;private final EmailJobRepository jobs;private final MessageReadRepository reads;private final AccountStatus status;private final AccountDirectory directory;private final AccountRepository accounts;private final ReportRepository reports;private final Clock clock;private final hk.pawfect.account.AccountRepository created;
+ public AccountOverviewService(MessageRepository messages,EmailJobRepository jobs,MessageReadRepository reads,AccountStatus status,AccountDirectory directory,AccountRepository accounts,ReportRepository reports,Clock clock,hk.pawfect.account.AccountRepository created){this.messages=messages;this.jobs=jobs;this.reads=reads;this.status=status;this.directory=directory;this.accounts=accounts;this.reports=reports;this.clock=clock;this.created=created;}
  @Transactional(readOnly=true) public AccountView account(Actor actor){
   var visible=messages.findVisibleTo(actor.userId());var ids=visible.stream().map(m->m.id).toList();var deliveries=new HashMap<String,EmailJobEntity>();if(!ids.isEmpty())for(var j:jobs.findByMessageIdIn(ids))deliveries.put(j.messageId,j);
   var read=new HashMap<String,java.time.Instant>();for(var r:reads.findByUserId(actor.userId()))read.put(r.messageId,r.readAt);
@@ -31,5 +31,8 @@ import hk.pawfect.shared.*;import hk.pawfect.booking.BookingRepository;import or
    if(!reads.existsById(key)){var r=new MessageReadEntity();r.id=key;r.messageId=id;r.userId=actor.userId();r.readAt=clock.instant();reads.saveAndFlush(r);}
   }
  }
- @Transactional(readOnly=true) public List<Person> accounts(Actor actor){status.requireAdmin(actor);var people=directory.all();var suspended=new HashSet<String>();for(var a:accounts.findAllById(people.stream().map(AccountDirectory.Entry::id).toList()))if(a.suspended)suspended.add(a.id);return people.stream().map(e->new Person(e.id(),e.name(),e.role(),suspended.contains(e.id()))).toList();}
+ @Transactional(readOnly=true) public List<Person> accounts(Actor actor){status.requireAdmin(actor);var people=new ArrayList<>(directory.all());var known=new HashSet<String>();people.forEach(e->known.add(e.id()));
+  for(var a:created.findAll())if(known.add(a.id()))people.add(new AccountDirectory.Entry(a.id(),a.name(),a.role().name(),a.email()));
+  people.sort(Comparator.comparing(AccountDirectory.Entry::name).thenComparing(AccountDirectory.Entry::id));
+  var suspended=new HashSet<String>();for(var a:accounts.findAllById(people.stream().map(AccountDirectory.Entry::id).toList()))if(a.suspended)suspended.add(a.id);return people.stream().map(e->new Person(e.id(),e.name(),e.role(),suspended.contains(e.id()))).toList();}
 }

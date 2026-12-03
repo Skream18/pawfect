@@ -20,6 +20,10 @@ export const moderation = {
     changed();return result
   },
   accounts: (actor: Actor) => send<Person[]>('/api/admin/accounts', actor),
+  async deleteAccount(actor: Actor, id: string) {
+    await send(`/api/admin/accounts/${encodeURIComponent(id)}`, actor, { method: 'DELETE' })
+    changed()
+  },
   history: (actor: Actor, id: string) => send<History>(`/api/admin/accounts/${encodeURIComponent(id)}/history`, actor),
   async submit(actor: Actor, input: ReportInput) {
     const result = await send<ReportView>('/api/reports', actor, { method: 'POST', body: JSON.stringify({ ...input, evidence: input.evidence?.map(({name,type,size,dataUrl}) => ({name,type,size,dataUrl})) }) })

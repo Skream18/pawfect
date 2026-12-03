@@ -9,4 +9,9 @@ public interface AccountRepository {
     Optional<Account> findById(String id);
 
     Optional<Account> findByEmail(String email);
+
+    /** Every seeded or created account, for the admin's list. */
+    default java.util.List<Account> findAll() {
+        return java.util.List.of();
+    }
 }

@@ -32,4 +32,9 @@ public class JpaAccountRepository implements AccountRepository {
     public Optional<Account> findByEmail(String email) {
         return jpa.findByEmail(Account.normalizeEmail(email)).map(mapper::toDomain);
     }
+
+    @Override
+    public java.util.List<Account> findAll() {
+        return jpa.findAll().stream().map(mapper::toDomain).toList();
+    }
 }
