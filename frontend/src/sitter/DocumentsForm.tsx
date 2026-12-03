@@ -11,7 +11,8 @@ const REQUIRED = [
 ] as const
 
 const ACCEPTED = ['application/pdf', 'image/jpeg', 'image/png']
-const MAX_BYTES = 10 * 1024 * 1024
+// Vercel passes at most 4.5 MB of request body through to the backend, and two files are sent together.
+const MAX_BYTES = 2 * 1024 * 1024
 
 interface Props {
   /** "submit" needs both documents; "resubmit" needs at least one replacement. */
@@ -33,7 +34,7 @@ export function DocumentsForm({ mode, onSubmit }: Props) {
       return
     }
     if (file.size > MAX_BYTES) {
-      setErrors((e) => ({ ...e, [key]: 'That file is over 10 MB. Upload a smaller scan or photo.' }))
+      setErrors((e) => ({ ...e, [key]: 'That file is over 2 MB. Upload a smaller scan or a lower-resolution photo.' }))
       return
     }
     setErrors((e) => ({ ...e, [key]: '' }))
@@ -78,7 +79,7 @@ export function DocumentsForm({ mode, onSubmit }: Props) {
           </li>
         ))}
       </ul>
-      <p className="t-small text-stone">PDF, JPG or PNG, up to 10 MB each.</p>
+      <p className="t-small text-stone">PDF, JPG or PNG, up to 2 MB each.</p>
 
       {ready && (
         <div className="note stack" style={{ gap: 'var(--s-2)' }}>

@@ -35,9 +35,9 @@ describe('DocumentsForm', () => {
     expect(screen.getByRole('button', { name: 'Resubmit documents' })).toBeDisabled()
 
     fireEvent.change(screen.getByLabelText(/Photo ID/), {
-      target: { files: [file('large.pdf', 'application/pdf', 10 * 1024 * 1024 + 1)] },
+      target: { files: [file('large.pdf', 'application/pdf', 2 * 1024 * 1024 + 1)] },
     })
-    expect(screen.getByText('That file is over 10 MB. Upload a smaller scan or photo.')).toBeInTheDocument()
+    expect(screen.getByText('That file is over 2 MB. Upload a smaller scan or a lower-resolution photo.')).toBeInTheDocument()
     expect(onSubmit).not.toHaveBeenCalled()
   })
 })
