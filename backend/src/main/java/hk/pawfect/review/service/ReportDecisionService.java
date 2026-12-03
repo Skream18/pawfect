@@ -22,7 +22,7 @@ import hk.pawfect.shared.*;import hk.pawfect.booking.BookingRepository;import or
         if(input.resolution()==Resolution.DISMISS && remove) throw ReviewProblem.bad("Dismissal cannot remove a review.");
         if(remove && report.reviewId==null) throw ReviewProblem.bad("This report has no review to remove.");
         if(remove) {var review=reviews.lockForRemoval(report.reviewId).orElseThrow(() -> ReviewProblem.missing("Review not found."));if(review.removedAt==null){review.removedAt=clock.instant();review.removedBy=actor.userId();reviews.save(review);}}
-        if(input.resolution()==Resolution.SUSPEND) {var account=accounts.findById(report.reportedUserId).orElseGet(AccountEntity::new);account.id=report.reportedUserId;account.suspended=true;accounts.save(account);}
+        if(input.resolution()==Resolution.SUSPEND) {var account=accounts.findById(report.reportedUserId).orElseGet(AccountEntity::new);account.id=report.reportedUserId;account.suspended=true;accounts.save(account);access.forget(account.id);}
         report.status="RESOLVED";report.resolution=input.resolution().name();report.decision=input.decision().trim();report.resolvedAt=clock.instant();report.resolvedBy=actor.userId();report.reviewRemoved=remove;report.openKey=null;reports.save(report);
         notifications.report(report,report.reporterId,"resolved");
         notifications.report(report,report.reportedUserId,"resolved");

@@ -31,4 +31,26 @@ class DatabaseAccountDirectoryTest {
   when(repository.findById("stored")).thenReturn(Optional.of(row));assertEquals("Stored Name",new DatabaseAccountDirectory(repository).find("stored").name());
   verify(repository).findById("stored");verifyNoMoreInteractions(repository);
  }
+ @Test void severalAccountsAreLookedUpInOneQuery() {
+  var repository=mock(DirectoryAccountRepository.class);
+  var a=new DirectoryAccountEntity();a.id="a";a.name="Amy";a.role="SITTER";var b=new DirectoryAccountEntity();b.id="b";b.name="Ben";b.role="OWNER";
+  when(repository.findAllByIdIn(any())).thenReturn(java.util.List.of(b,a));
+  var found=new DatabaseAccountDirectory(repository).find(java.util.List.of("a","b","a"));
+  assertThat(found.keySet()).containsExactly("a","b");assertEquals("Ben",found.get("b").name());
+  verify(repository).findAllByIdIn(any());verifyNoMoreInteractions(repository);
+ }
+ @Test void aBatchWithAnUnknownAccountIsRejectedAndAnEmptyBatchAsksNothing() {
+  var repository=mock(DirectoryAccountRepository.class);var a=new DirectoryAccountEntity();a.id="a";a.name="Amy";a.role="SITTER";
+  when(repository.findAllByIdIn(any())).thenReturn(java.util.List.of(a));
+  var directory=new DatabaseAccountDirectory(repository);
+  assertThatThrownBy(() -> directory.find(java.util.List.of("a","ghost"))).isInstanceOf(ReviewProblem.class);
+  assertThat(directory.find(java.util.List.<String>of())).isEmpty();
+  verify(repository,times(1)).findAllByIdIn(any());
+ }
+ @Test void theDefaultBatchLookupFallsBackToOneLookupEach() {
+  AccountDirectory plain=new AccountDirectory(){
+   @Override public java.util.List<Entry> all(){return java.util.List.of(new Entry("a","Amy","SITTER",""),new Entry("b","Ben","OWNER",""));}
+  };
+  assertThat(plain.find(java.util.List.of("b","a","b")).keySet()).containsExactly("b","a");
+ }
 }

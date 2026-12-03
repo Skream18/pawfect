@@ -3,8 +3,9 @@ import { loadAccountStatus } from './accountStatus'
 import { changed } from './http/httpApi'
 import type { Summary } from './schema'
 import type { Actor } from './errors'
-import { httpApi, send } from './http/httpApi'
+import { httpApi, rememberRate, send } from './http/httpApi'
 import { mockApi, mockClock } from './mock/mockApi'
+import { DISTRICTS } from './provisional'
 import type {
   ApplicationActionInput,
   BookingQuote,
@@ -109,8 +110,60 @@ export interface MediaMessageInput {
  * Bookings, the sitter's calendar, transactions, sitter profiles and verification use the real backend.
  * Sitter search and direct messages stay on the mock.
  */
+interface Listing {
+  id: string
+  name: string
+  districtId: string
+  bio: string
+  skills: string[]
+  petTypes: SitterProfileView['petTypes']
+  nightlyRate: { amountMinor: number; currency: string }
+  radiusKm: number
+}
+
+/** Sitters who signed up and were approved: they exist on the backend, not in the browser's built-in sample people. */
+async function approvedListings(actor: Actor, search?: SitterSearch): Promise<Listing[]> {
+  const dates = search?.startDate && search.endDate ? `?startDate=${search.startDate}&endDate=${search.endDate}` : ''
+  try {
+    return await send<Listing[]>(`/api/sitters${dates}`, actor)
+  } catch {
+    return []
+  }
+}
+
+async function profileOf(actor: Actor, listing: Listing, distanceKm?: number): Promise<SitterProfileView & { suspended: boolean }> {
+  const people = await mockApi.listPeople().catch(() => [] as Person[])
+  rememberRate(listing.id, listing.nightlyRate.amountMinor)
+  const summary = await send<Summary>(`/api/sitters/${encodeURIComponent(listing.id)}/reviews`, actor)
+  return {
+    id: listing.id,
+    // The backend only knows a browser sign-up by its id, so use the name this browser has for it.
+    name: listing.name === listing.id ? (people.find((p) => p.id === listing.id)?.name ?? listing.name) : listing.name, districtId: listing.districtId, bio: listing.bio, skills: listing.skills,
+    petTypes: listing.petTypes, nightlyRate: listing.nightlyRate as SitterProfileView['nightlyRate'],
+    radiusKm: listing.radiusKm, verified: true, distanceKm, ...summary,
+    averageRating: summary.averageRating ?? undefined,
+  } as SitterProfileView & { suspended: boolean }
+}
+
+function kmBetween(fromId: string, toId: string) {
+  const a = DISTRICTS.find((d) => d.id === fromId)
+  const b = DISTRICTS.find((d) => d.id === toId)
+  if (!a || !b) return undefined
+  const rad = (deg: number) => (deg * Math.PI) / 180
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2
+  return Math.round(6371 * 2 * Math.asin(Math.sqrt(h)) * 10) / 10
+}
+
 async function liveSitter(actor: Actor, id: string) {
-  const profile = await mockApi.getSitter(actor, id)
+  let profile: SitterProfileView
+  try {
+    profile = await mockApi.getSitter(actor, id)
+  } catch (error) {
+    const listings = await approvedListings(actor)
+    const listing = listings.find((l) => l.id === id)
+    if (!listing) throw error
+    profile = await profileOf(actor, listing)
+  }
   const summary = await send<Summary>(`/api/sitters/${encodeURIComponent(id)}/reviews`, actor)
   return { ...profile, ...summary, averageRating: summary.averageRating ?? undefined }
 }
@@ -164,9 +217,16 @@ export const api: PawfectApi = {
     return sitter
   },
   async listSitters(actor, search) {
-    const matches = await mockApi.listSitters(actor, search)
+    const [matches, listings] = await Promise.all([mockApi.listSitters(actor, search), approvedListings(actor, search)])
+    const known = new Set(matches.map((sitter) => sitter.id))
+    const extra = listings
+      .filter((l) => !known.has(l.id))
+      .filter((l) => !search.petType || l.petTypes.includes(search.petType))
+      .map((l) => ({ l, distance: search.districtId ? kmBetween(search.districtId, l.districtId) : undefined }))
+      .filter(({ l, distance }) => distance === undefined || distance <= l.radiusKm)
+    const added = await Promise.all(extra.map(({ l, distance }) => profileOf(actor, l, distance)))
     const profiles = await Promise.all(matches.map(sitter => liveSitter(actor, sitter.id)))
-    return profiles.filter(sitter => !sitter.suspended).sort((a,b) => Math.round(a.distanceKm ?? 0) - Math.round(b.distanceKm ?? 0) || (b.averageRating ?? 0) - (a.averageRating ?? 0))
+    return [...profiles, ...added].filter(sitter => !sitter.suspended).sort((a,b) => Math.round(a.distanceKm ?? 0) - Math.round(b.distanceKm ?? 0) || (b.averageRating ?? 0) - (a.averageRating ?? 0))
   },
 }
 

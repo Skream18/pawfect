@@ -15,6 +15,6 @@ public class SuspensionConfiguration implements WebMvcConfigurer {
                 if(header!=null && !(request.getMethod().equals("GET") && (request.getRequestURI().equals("/api/reports")||request.getRequestURI().equals("/api/reports/page")||request.getRequestURI().matches("/api/reports/[^/]+/followups")))) status.requireActive(actors.parse(header));
                 return true;
             }
-        }).addPathPatterns("/api/**").excludePathPatterns("/api/account/status","/api/account/messages/read");
+        }).addPathPatterns("/api/**").excludePathPatterns("/api/account/status","/api/account/messages/read","/api/demo/**");
     }
 }

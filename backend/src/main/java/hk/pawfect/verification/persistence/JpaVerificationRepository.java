@@ -50,4 +50,16 @@ public class JpaVerificationRepository implements VerificationRepository {
                 .sorted(Comparator.comparing(VerificationApplication::submittedAt))
                 .toList();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsBySitter(String sitterId) {
+        return jpa.existsBySitterId(sitterId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<String> findApprovedSitterIds() {
+        return jpa.findApprovedSitterIds();
+    }
 }

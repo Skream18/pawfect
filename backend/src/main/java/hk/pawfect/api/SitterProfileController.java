@@ -67,7 +67,7 @@ public class SitterProfileController {
     }
 
     private SitterProfileView view(SitterProfile profile) {
-        boolean documentsRequired = applications.findBySitter(profile.sitterId()).isEmpty();
+        boolean documentsRequired = !applications.existsBySitter(profile.sitterId());
         return SitterProfileView.of(profile, documentsRequired);
     }
 

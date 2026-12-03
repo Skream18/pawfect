@@ -55,4 +55,20 @@ class VerificationRepositoryTest {
         assertThat(Arrays.equals(id.content(), ID_BYTES)).isTrue();
         assertThat(Arrays.equals(address.content(), ADDRESS_BYTES)).isTrue();
     }
+
+    @Test
+    void asksWhetherASitterHasAppliedWithoutLoadingTheFiles() {
+        assertThat(repository.existsBySitter("nobody-has-applied")).isFalse();
+
+        repository.save(VerificationApplication.submit("va-exists", "exists-sitter",
+                java.util.List.of(
+                        VerificationDocument.of(DocumentKind.GOVERNMENT_ID, "hkid.pdf", "application/pdf", ID_BYTES),
+                        VerificationDocument.of(DocumentKind.PROOF_OF_ADDRESS, "address.png", "image/png", ADDRESS_BYTES)),
+                NOW));
+
+        assertThat(repository.existsBySitter("exists-sitter")).isTrue();
+        assertThat(repository.findBySitter("exists-sitter")).singleElement()
+                .satisfies(found -> assertThat(found.documents()).hasSize(2));
+        assertThat(repository.findAll()).extracting(VerificationApplication::id).contains("va-exists");
+    }
 }

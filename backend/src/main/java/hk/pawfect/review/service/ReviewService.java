@@ -45,9 +45,13 @@ public class ReviewService {
     public Summary summary(String sitter) {
         var visible=reviews.findBySitterIdAndRemovedAtIsNullOrderByCreatedAtDesc(sitter);
         Double average=visible.size()<3 ? null : Math.round(visible.stream().mapToInt(r -> r.rating).average().orElse(0)*10)/10.0;
-        return new Summary(sitter,visible.size(),average,status.suspended(sitter),visible.stream().map(this::view).toList());
+        var owners=directory.find(visible.stream().map(r -> r.ownerId).toList());
+        return new Summary(sitter,visible.size(),average,status.suspended(sitter),visible.stream().map(r -> view(r,owners.get(r.ownerId).name())).toList());
     }
     public ReviewView view(ReviewEntity r) {
-        return new ReviewView(r.id,r.bookingId,r.sitterId,directory.find(r.ownerId).name(),r.rating,r.removedAt==null ? r.comment : null,r.createdAt,r.removedAt);
+        return view(r,directory.find(r.ownerId).name());
+    }
+    private ReviewView view(ReviewEntity r,String ownerName) {
+        return new ReviewView(r.id,r.bookingId,r.sitterId,ownerName,r.rating,r.removedAt==null ? r.comment : null,r.createdAt,r.removedAt);
     }
 }

@@ -6,6 +6,18 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "frontend", "run", "dev", "--", "--port", "5173", "--strictPort"],
       "port": 5173
+    },
+    {
+      "name": "pawfect-backend",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "cd backend && .\\mvnw.cmd spring-boot:run -Dspring-boot.run.arguments=--spring.config.import=optional:file:.env[.properties]"],
+      "port": 8080
+    },
+    {
+      "name": "pawfect-backend-demo",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "cd backend && .\\mvnw.cmd spring-boot:test-run -Dspring-boot.run.arguments=--spring.config.additional-location=file:./demo/"],
+      "port": 8080
     }
   ]
 }

@@ -9,5 +9,10 @@ spring:
       ddl-auto: create-drop
 
 pawfect:
+  # Tests change suspensions directly in the database, so nothing is remembered between calls.
+  account-status-cache: 0s
+  # Tests check that an unknown sitter is refused, so no account is created for one.
+  accounts:
+    create-missing-sitters: false
   mail:
     worker-enabled: false

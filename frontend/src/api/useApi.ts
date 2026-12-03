@@ -15,14 +15,19 @@ export function useApi<T>(load: () => Promise<T>, deps: DependencyList) {
   useEffect(() => {
     let live = true
     let inFlight = false
+    let again = false
     const refresh = () => {
-      if (inFlight) return
+      // A change reported while a load is running would otherwise be lost, leaving an old answer on screen.
+      if (inFlight) { again = true; return }
       inFlight = true
       setState((s) => ({ ...s, loading: true }))
       load().then(
-        (data) => live && setState({ data, loading: false }),
+        (data) => live && setState({ data, error: undefined, loading: false }),
         (error: Error) => live && setState((s) => ({ ...s, error, loading: false })),
-      ).finally(() => { inFlight = false })
+      ).finally(() => {
+        inFlight = false
+        if (again && live) { again = false; refresh() }
+      })
     }
     refresh()
     const unsubscribe = api.subscribe(refresh)

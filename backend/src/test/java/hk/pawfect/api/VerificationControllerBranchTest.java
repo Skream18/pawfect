@@ -62,10 +62,14 @@ class VerificationControllerBranchTest {
         VerificationApplication mine = application("va-1", "ivy", hk.pawfect.verification.VerificationStatus.SUBMITTED);
         VerificationApplication theirs = application("va-2", "wing", hk.pawfect.verification.VerificationStatus.SUBMITTED);
         when(repository.findAll()).thenReturn(List.of(mine, theirs));
+        when(repository.findBySitter("ivy")).thenReturn(List.of(mine));
+        when(repository.findBySitter("wing")).thenReturn(List.of(theirs));
 
         assertThat(controller.list(false, IVY)).extracting(VerificationApplicationView::id).containsExactly("va-1");
         assertThat(controller.list(false, WING)).extracting(VerificationApplicationView::id).containsExactly("va-2");
         assertThat(controller.list(false, MEI)).isEmpty();
+        // Loading everyone's applications is for admins only.
+        org.mockito.Mockito.verify(repository, org.mockito.Mockito.never()).findAll();
     }
 
     // ---- documents ------------------------------------------------------------------------------------------

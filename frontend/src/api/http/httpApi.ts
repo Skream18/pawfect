@@ -96,7 +96,28 @@ class ProblemError extends ApiError {
   }
 }
 
-export async function send<T>(path: string, actor?: Actor, init: RequestInit = {}): Promise<T> {
+// Several screens ask for the same thing at the same moment (the header, the page and the demo bar all want the account
+// status, for example), and each answer costs a round trip to a faraway database. Identical GETs in flight share one request.
+const inFlight = new Map<string, Promise<unknown>>()
+
+export function send<T>(path: string, actor?: Actor, init: RequestInit = {}): Promise<T> {
+  const isGet = (init.method ?? 'GET').toUpperCase() === 'GET' && !init.body
+  if (!isGet) {
+    // A change makes any answer already on its way out of date: later reads must not join those requests.
+    inFlight.clear()
+    return request<T>(path, actor, init).finally(() => inFlight.clear())
+  }
+  const key = `${actor ? `${actor.role}:${actor.userId}` : ''} ${JSON.stringify(init.headers ?? {})} ${path}`
+  let shared = inFlight.get(key) as Promise<T> | undefined
+  if (!shared) {
+    shared = request<T>(path, actor, init).finally(() => inFlight.delete(key))
+    inFlight.set(key, shared)
+  }
+  // Each caller gets its own copy, so one screen changing its data can't change another's.
+  return shared.then((value) => (value === undefined ? value : structuredClone(value)))
+}
+
+async function request<T>(path: string, actor?: Actor, init: RequestInit = {}): Promise<T> {
   let response: Response
   const form = typeof FormData !== 'undefined' && init.body instanceof FormData
   try {
@@ -125,9 +146,15 @@ const BACKEND_DOWN = 'Can’t reach the booking server. Start it with ./run.sh, 
 /** The nightly rate on the sitter's profile, which still lives in the browser until profiles get a backend. */
 function rateOf(sitterId: string) {
   const sitter = getDb().sitters.find((s) => s.id === sitterId && s.approved)
-  if (!sitter) throw new ApiError(404, 'This sitter isn’t available on Pawfect.')
-  return sitter.nightlyRateMinor
+  if (sitter) return sitter.nightlyRateMinor
+  const live = liveRates.get(sitterId)
+  if (live === undefined) throw new ApiError(404, 'This sitter isn’t available on Pawfect.')
+  return live
 }
+
+/** Rates of sitters who exist only on the backend (they signed up and were approved), learned when they are listed. */
+const liveRates = new Map<string, number>()
+export const rememberRate = (sitterId: string, amountMinor: number) => void liveRates.set(sitterId, amountMinor)
 
 /** Puts the sitter's name and the blocked nights into the backend's "not available" answer. */
 function explainUnavailable(err: unknown, sitterId: string): unknown {

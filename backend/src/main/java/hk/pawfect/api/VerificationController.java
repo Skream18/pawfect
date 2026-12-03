@@ -55,7 +55,7 @@ public class VerificationController {
             @Parameter(description = ActorResolver.HEADER_DESCRIPTION) @RequestHeader(ActorResolver.HEADER) String actorHeader) {
         Actor actor = actors.parse(actorHeader);
         Instant now = clock.instant();
-        return repository.findAll().stream()
+        return applicationsFor(actor).stream()
                 .filter(application -> visibleTo(application, actor))
                 .filter(application -> !pending || isPending(application))
                 .map(application -> VerificationApplicationView.of(application, actor, now))
@@ -176,6 +176,15 @@ public class VerificationController {
         Actor actor = actors.parse(actorHeader);
         Instant now = clock.instant();
         return VerificationApplicationView.of(action.run(actor, now), actor, now);
+    }
+
+    /** Only what the actor may see: a sitter's own applications are fetched by sitter, not by loading everyone's. */
+    private List<VerificationApplication> applicationsFor(Actor actor) {
+        return switch (actor.role()) {
+            case ADMIN -> repository.findAll();
+            case SITTER -> repository.findBySitter(actor.userId());
+            case OWNER -> List.of();
+        };
     }
 
     private static boolean visibleTo(VerificationApplication application, Actor actor) {
